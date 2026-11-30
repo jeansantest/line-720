@@ -89,6 +89,27 @@ addEventListener('keydown', e => { if (!teclas || e.ctrlKey || e.metaKey || e.al
 const foco = s => app.querySelector(s)?.focus();
 const topoPag = () => scrollTo(0, 0);
 
+/* ---------- janela da cidade ---------- */
+// Acesa (último acerto vale): pergunta, gabarito e explicação. Apagada: só pergunta e alternativas,
+// para que olhar a cidade não entregue a resposta antes de a pessoa acertar.
+function verJanela(id) {
+  const q = Q[id], c = S.cartas[id], acesa = !!c?.ultima, d = D.dominios.find(x => x.id === q.dominio);
+  let dlg = document.getElementById('janela');
+  if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'janela'; document.body.append(dlg); dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-fechar]')) dlg.close(); }); }
+  const ops = q.tipo === 'ordem'
+    ? (acesa ? q.ops : misturar(q.ops)).map((o, i) => `<div class="op ${acesa ? 'certa' : ''}"><span class="k">${i + 1}</span><span>${inl(o)}</span></div>`).join('')
+    : q.ops.map((o, i) => { const ok = acesa && q.certas.includes(i); return `<div class="op ${q.tipo === 'multipla' ? 'multi' : ''} ${ok ? 'certa' : ''}"><span class="k">${'ABCDE'[i]}</span><span>${inl(o)}</span>${ok ? `<span class="marca">${t('Certa')}</span>` : ''}</div>`; }).join('');
+  dlg.style.setProperty('--cor', d.cor);
+  dlg.innerHTML = `<div class="jan"><div class="fila entre"><small class="suave">${esc(d.nome)} / ${esc(q.skill)}</small><button class="link" data-fechar aria-label="${t('Fechar')}">✕</button></div>
+  <p class="selo ${acesa ? 'on' : ''}">${acesa ? t('Janela acesa') : t('Janela apagada')}</p>
+  <div class="enun">${md(q.texto)}</div><div class="ops">${ops}</div>
+  ${acesa ? `<div class="porque ok"><h3>${t('Por que a resposta certa vence')}</h3>${md(q.porque)}</div>
+  <p class="suave num">${t('Você acertou {0} de {1} vezes que respondeu.', c.certas, c.vistas)}</p>`
+  : `<p class="suave">${c ? t('Sua última resposta nesta questão foi errada. Acerte de novo na estação ou na revisão para acender a janela e ver a explicação.') : t('Você ainda não respondeu esta questão. Acerte na estação para acender a janela e ver a explicação.')}</p>`}
+  <button class="cheio" data-fechar>${t('Fechar')}</button></div>`;
+  dlg.showModal(); dlg.querySelector('.cheio').focus({ preventScroll: true }); dlg.scrollTop = 0; Som.toque();
+}
+
 /* ---------- mapa ---------- */
 const novas = new Set();
 function mapa() {
@@ -106,14 +127,14 @@ function mapa() {
   </div>
   ${Metro.html({ pronto, botao: S.prova ? t('Continuar simulado') : t('Simulado: {0} questões', v.questoes), linhas: D.dominios.map(d => { const es = estacoes(d.id), st = es.map((_, i) => S.estrelas[`${d.id}-${i}`] || 0), p = st.findIndex((s, i) => !s && (i === 0 || st[i - 1])); return { id: d.id, nome: d.nome, cor: d.cor, peso: peso(d.id), pct: domin(d.id), est: st.map((s, i) => ({ s, livre: i === 0 || !!s || !!st[i - 1], prox: i === p })) }; }) })}
   <h2 style="margin:36px 0 12px">${t('Garagem')}</h2><div class="garagem">${TRENS.map((tr, i) => `<button class="tremb ${S.trem === i ? 'sel' : ''}" data-a="trem:${i}" aria-pressed="${S.trem === i}" ${nivel >= tr.nivel ? '' : 'disabled'}><span class="mini" style="--a:${tr.a};--b:${tr.b}"></span><b>${t(tr.nome)}</b><small>${nivel >= tr.nivel ? (S.trem === i ? t('Em uso') : t('Disponível')) : t('Nível {0}', tr.nivel)}</small></button>`).join('')}</div>
-  <footer><p>${t('Cada janela da cidade é uma questão: acende quando seu último acerto vale. A espessura de cada linha é o peso do domínio. Projeto independente, sem vínculo com a Anthropic; questões autorais.')}</p>
+  <footer><p>${t('Toque numa janela para ver a questão.')} ${t('Cada janela da cidade é uma questão: acende quando seu último acerto vale. A espessura de cada linha é o peso do domínio. Projeto independente, sem vínculo com a Anthropic; questões autorais.')}</p>
   <div class="fila"><button class="link" data-a="som">${S.som ? t('Desligar som') : t('Ligar som')}</button><button class="link" data-a="exp">${t('Exportar progresso')}</button><button class="link" data-a="imp">${t('Importar progresso')}</button><button class="link" data-a="zerar">${t('Apagar progresso')}</button></div><p id="msg" role="status"></p></footer>`,
   { lang: l => { S.idioma = l; Idioma.usar(l); salvar(); Som.toque(); mapa(); foco(`[data-a="lang:${l}"]`); }, prova: () => S.prova ? prova() : antesProva(), rev: revisao, est: k => { const [d, i] = k.split('-'); briefing(d, +i); },
     versao: el => { S.versao = el.value; salvar(); mapa(); foco('select'); }, exp: exportar, imp: importar,
     som: () => { S.som = !S.som; salvar(); mapa(); foco('[data-a=som]'); Som.toque(); }, trem: i => { S.trem = +i; salvar(); Som.poder(); mapa(); foco(`[data-a="trem:${i}"]`); },
     zerar: () => { if (confirm(t('Apagar todo o progresso deste navegador? Não dá para desfazer.'))) { S = { ...VAZIO(), idioma: S.idioma }; salvar(); mapa(); } } });
   Metro.desenhar();
-  Cena.mapa(D.dominios.map(d => ({ cor: d.cor, janelas: doDom(d.id).map(q => ({ id: q.id, on: !!S.cartas[q.id]?.ultima })) })), TRENS[S.trem], [...novas]);
+  Cena.mapa(D.dominios.map(d => ({ cor: d.cor, janelas: doDom(d.id).map(q => ({ id: q.id, on: !!S.cartas[q.id]?.ultima })) })), TRENS[S.trem], [...novas], verJanela);
   novas.clear();
   topoPag();
 }

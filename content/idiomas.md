@@ -115,3 +115,12 @@ A coluna `pt` é a chave usada no código (`t('...')`). Para mudar o português,
 | Opus | Opus |
 | Expresso Cache | Cache Express |
 | Noturno | Night Train |
+| Certa | Correct |
+| Fechar | Close |
+| Janela acesa | Window lit |
+| Janela apagada | Window dark |
+| Por que a resposta certa vence | Why the right answer wins |
+| Você acertou {0} de {1} vezes que respondeu. | You got it right {0} of the {1} times you answered. |
+| Sua última resposta nesta questão foi errada. Acerte de novo na estação ou na revisão para acender a janela e ver a explicação. | Your last answer to this question was wrong. Get it right again in a station or review to light the window and see the explanation. |
+| Você ainda não respondeu esta questão. Acerte na estação para acender a janela e ver a explicação. | You have not answered this question yet. Get it right in its station to light the window and see the explanation. |
+| Toque numa janela para ver a questão. | Tap a window to see its question. |

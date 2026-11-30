@@ -88,7 +88,7 @@ const Fx = (() => {
 /* ---------- cena ---------- */
 const Cena = (() => {
   const cv = document.getElementById('cena'), c = cv.getContext('2d');
-  let modo = '', o = {}, W = 0, H = 0, raf = 0, ant = 0, T = 0, vel = 0, alvo = 0, pos = 0, solavanco = 0, brilho = 0, fumaca = [], acesas = new Map();
+  let modo = '', o = {}, W = 0, H = 0, raf = 0, ant = 0, T = 0, vel = 0, alvo = 0, pos = 0, solavanco = 0, brilho = 0, fumaca = [], acesas = new Map(), alvos = [];
   const rnd = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
   const estrelas = Array.from({ length: 70 }, (_, i) => [rnd(i), rnd(i + 99) * .6, rnd(i + 7)]);
   const mistura = (h, k, a = 1) => { const n = parseInt(h.slice(1), 16), f = s => Math.round((n >> s & 255) * k); return `rgba(${f(16)},${f(8)},${f(0)},${a})`; };
@@ -148,6 +148,7 @@ const Cena = (() => {
   function cidade(dt) {
     pos += 14 * dt; ceu();
     morros(.15, 30, 60, 70, 'rgba(9,20,30,.5)', 1);
+    alvos = [];
     const y = H - 24, n = o.torres.length, esp = W / n, j = Math.max(6, Math.min(13, esp / 6)), vao = j * .55, cols = 3;
     o.torres.forEach((t, k) => {
       const lin = Math.ceil(t.janelas.length / cols), w = cols * j + (cols + 1) * vao, pas = Math.min(j + vao, (y - 56) / lin), alt = Math.min(j, pas * .68), h = lin * pas + vao + 10, x = k * esp + (esp - w) / 2, topo = y - h;
@@ -157,7 +158,8 @@ const Cena = (() => {
       t.janelas.forEach((q, i) => {
         const X = x + vao + (i % cols) * (j + vao), Y = topo + 6 + Math.floor(i / cols) * pas, nasc = acesas.get(q.id);
         const on = q.on && (nasc === undefined || T >= nasc);
-        c.fillStyle = on ? '#ffd877' : '#22303f'; c.fillRect(X, Y, j, alt);
+        c.fillStyle = on ? '#ffd877' : '#22303f'; c.fillRect(X, Y, j, alt); alvos.push({ x: X + j / 2, y: Y + alt / 2, id: q.id });
+        if (q.id === o.foco) { c.strokeStyle = '#fff'; c.lineWidth = 2; c.strokeRect(X - 2, Y - 2, j + 4, alt + 4); }
         if (on && nasc !== undefined && T - nasc < .9 && !CALMO.matches) { const p = (T - nasc) / .9; c.globalAlpha = 1 - p; c.fillStyle = '#fff3c4'; const s = j * (1 + p * 4); c.fillRect(X + j / 2 - s / 2, Y + alt / 2 - s / 2, s, s); c.globalAlpha = 1; }
       });
     });
@@ -170,13 +172,23 @@ const Cena = (() => {
     modo === 'mapa' ? cidade(dt) : viagem(dt);
     if (!CALMO.matches) raf = requestAnimationFrame(quadro);
   }
+  // Janela mais próxima do toque, com folga para dedos (as janelas têm 6 a 13 px).
+  function janelaEm(e) {
+    const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, raio = e.pointerType === 'touch' ? 22 : 12;
+    let m = null, dm = raio * raio;
+    for (const a of alvos) { const d = (a.x - px) ** 2 + (a.y - py) ** 2; if (d <= dm) { dm = d; m = a; } }
+    return m && m.id;
+  }
+  cv.addEventListener('pointermove', e => { if (modo !== 'mapa') return; const id = janelaEm(e); cv.style.cursor = id ? 'pointer' : ''; if (id !== o.foco) { o.foco = id; pintar(); } });
+  cv.addEventListener('pointerleave', () => { if (o.foco) { o.foco = null; pintar(); } });
+  cv.addEventListener('click', e => { if (modo !== 'mapa' || !o.aoTocar) return; const id = janelaEm(e); if (id) o.aoTocar(id); });
   function pintar() { if (!raf) raf = requestAnimationFrame(quadro); }
   addEventListener('resize', () => { if (modo) { medir(); pintar(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ant = performance.now(); });
   return {
-    esconder() { modo = ''; cv.hidden = true; },
-    mapa(torres, trem, novas) {
-      modo = 'mapa'; o = { torres, trem }; cv.hidden = false; cv.className = 'mapa'; medir();
+    esconder() { modo = ''; cv.hidden = true; cv.style.cursor = ''; },
+    mapa(torres, trem, novas, aoTocar) {
+      modo = 'mapa'; o = { torres, trem, aoTocar }; cv.hidden = false; cv.className = 'mapa'; medir();
       acesas = new Map(); novas.forEach((id, i) => { acesas.set(id, CALMO.matches ? 0 : T + .5 + i * .12); if (i < 12) setTimeout(() => { if (modo === 'mapa') Som.janela(i % 6); }, 500 + i * 120); });
       pintar();
     },
