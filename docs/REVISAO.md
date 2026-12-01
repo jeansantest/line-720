@@ -31,3 +31,11 @@ Revisor independente respondeu às cegas (em inglês): 168/168, nenhum gabarito 
 - Reteste com modelo menor (Haiku, um só), sem enunciado: 67/70 nas nossas (96%) e 46/49 no PDF de referência (94%; uma das três falhas é erro de impressão do PDF). Dificuldade por eliminação parecida; não prova equivalência com a prova real.
 - Só por raciocínio: tools-504, quotas por conta, retries padrão do SDK, Files API/PDF.
 - O PDF é de terceiros; a prova real pode ser mais difícil.
+
+# Quarta revisão – 30/11/2026 (Architect: 64 questões novas + 60 do simulado)
+- Revisor às cegas: 124/124 com o enunciado, nenhum gabarito errado. Só com as alternativas: 124/124, mas contaminado por um defeito do gerador (a correta ficava na mesma letra em cada arquivo). Corrigido: agora a posição vem de um hash do ID. O jogo já embaralhava as alternativas na tela, então o jogador não via o padrão.
+- Corrigidos: tooling-10 (contradizia a tooling-507 e ignorava `replace_all`), output-13 (confiança calibrada numa passada própria, diferente da autoconfiança usada como distrator), explicação da ctx-04.
+- Endurecimento (mesmo dia): as 60 questões do simulado foram reescritas. Cada uma testa um ângulo do guia que a estação não cobre ou combina dois conceitos, e todas as alternativas soam como prática real; a certa depende de um detalhe do cenário. Nas estações, trocados os distratores fracos de orch-03, orch-05, orch-11, tooling-04, output-09, ctx-08, ctx-09, ctx-11, ctx-13 e ctx-14. Tamanho: a correta é a mais longa em 25% e a mais curta em ~20% (como o acaso).
+- Reteste às cegas, com enunciado: 124/124, sem gabarito errado. Ambíguas corrigidas: ccfg-509 (`argument-hint` orienta, não bloqueia) e ctx-14 (objetivo explícito).
+- Reteste só com alternativas: 121/124 (98%). O modelo reconhece a "boa prática" mesmo sem enunciado; o mesmo aconteceu com o PDF de referência do Developer (94%). Esse teste mede o conhecimento de um modelo de ponta, não a dificuldade para quem estuda.
+- Estimativa do revisor: candidato bem preparado ~90%; não especialista esperto em provas ~70% (estações e simulado). Cerca de 10 questões do simulado ainda usam o mesmo mecanismo de uma estação (ex.: orch-502/orch-08, ccfg-505/ccfg-03), em situações diferentes.

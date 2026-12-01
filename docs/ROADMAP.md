@@ -10,4 +10,7 @@
 - [ ] Laboratório: depurar request/trace interativo
 - [x] v1.3: português/inglês e mapa de metrô ilustrado
 - [ ] Revisão das traduções por outra pessoa
-- [ ] Outras certificações (Associate, Architect)
+- [x] v1.6: Architect (CCAR-F): 5 linhas, 122 questões (64 novas + 58 reaproveitadas) e simulado com 6 cenários
+- [x] Architect: simulado reescrito e distratores endurecidos (revisão 4)
+- [ ] Architect: segundo simulado e revisão por quem já fez a prova
+- [ ] Outras certificações (Associate)

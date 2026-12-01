@@ -34,6 +34,11 @@ IDs são únicos e permanentes.
 - Alternativas de 10 a 20 palavras; ao menos duas defensáveis sem ler o cenário.
 - A explicação diz por que cada errada perde.
 
+## Outras provas (Architect)
+`content/architect/` repete a estrutura: `dominios/`, `dominios-en/`, `simulado/`, `simulado-en/`. A prova de cada versão está na coluna `cert` de `content/prova.md` (`dev` ou `arq`); os pesos ficam numa coluna por versão.
+- `usa: agents-01, code-03` no topo de um domínio põe questões de outra prova na linha, intercaladas com as próprias. Não vale questão do simulado nem `ordem`, e cada ID só entra numa linha.
+- Simulado por cenário: em vez de `dominio:`, o arquivo começa com `cenario: suporte`, `titulo: ...` e uma seção `# Contexto`; o inglês tem `title:` e `# Context`. O domínio de cada questão vem do prefixo do ID (`orch-501`). O jogo sorteia cenários inteiros até completar o número de questões, os inéditos primeiro.
+
 ## Inglês
 Cada questão existe também em `content/dominios-en/`, com o mesmo ID e **as alternativas na mesma ordem** do português. Sem tipo nem `[x]`: o gabarito vem do português. Por isso, ao reordenar alternativas em um idioma, reordene no outro (o build não detecta troca de ordem).
 

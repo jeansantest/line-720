@@ -34,3 +34,13 @@ Divergências do PDF com a documentação atual (conferida em 24/11/2026):
 144 questões próprias novas. Fatos voláteis conferidos em code.claude.com (hooks, permissions, settings, memory, headless, mcp, sub-agents, skills, checkpointing), platform.claude.com (caching, batch, stop reasons, tools, structured outputs, citations, MCP connector, errors, thinking) e na especificação MCP 2026-07-28. Partes longas dessas páginas foram lidas em resumo.
 Evitado de propósito: sampling e roots do MCP (obsoletos na spec 2026-07-28), preços e betas.
 Revisão: ver docs/REVISAO.md.
+
+## Architect – CCAR-F (verificado em 30/11/2026)
+- Fonte: guia oficial do exame, v1.1, vigente a partir de nov/2026 (cópia local em `fontes/`, fora do git).
+- 60 questões em 120 minutos, nota mínima 720, escolha única e múltipla. 4 cenários sorteados de um banco de 6.
+- Pesos: Agentic Architecture & Orchestration 27%, Tool Design & MCP Integration 18%, Claude Code Configuration & Workflows 20%, Prompt Engineering & Structured Output 20%, Context Management & Reliability 15%.
+- Nosso simulado usa os 6 temas de cenário com 10 questões cada, não 4 × 15. Os textos dos cenários são nossos.
+- Divergências entre o guia e a documentação atual, por isso evitadas nas questões:
+  - `allowed-tools` em Skills só pré-aprova tools e não restringe as demais.
+  - `tool_choice` forçado (`any` ou tool nomeada) é recusado em vários modelos recentes; as questões dizem "num modelo que aceita escolha forçada".
+- Conferido em code.claude.com: `context: fork` e `argument-hint` em Skills; `.claude/rules/` com `paths`; `${VAR}` no `.mcp.json`; `--resume` por nome e `--fork-session`; `-p` com `--json-schema`; subagent Explore; `replace_all` no Edit.

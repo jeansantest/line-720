@@ -51,39 +51,51 @@ function questao(txt, dominio) {
   return q;
 }
 
-const dominios = [], questoes = [];
-for (const f of readdirSync(join(raiz, 'content/dominios')).filter(f => f.endsWith('.md')).sort()) {
-  const md = ler('content/dominios/' + f);
+// Cada certificação tem sua pasta: dominios/, dominios-en/, simulado/, simulado-en/.
+const CERTS = [{ id: 'dev', dir: 'content' }, { id: 'arq', dir: 'content/architect' }];
+const arqs = p => { try { return readdirSync(join(raiz, p)).filter(f => f.endsWith('.md')).sort(); } catch { return []; } };
+const dominios = [], questoes = [], cenarios = {};
+for (const C of CERTS) for (const f of arqs(C.dir + '/dominios')) {
+  const md = ler(C.dir + '/dominios/' + f);
   const meta = Object.fromEntries([...md.split('\n# ')[0].matchAll(/^(\w+): *(.+)$/gm)].map(m => [m[1], m[2].trim()]));
   for (const k of ['id', 'nome', 'cor']) if (!meta[k]) erros.push(`${f}: falta ${k}`);
   const brief = (md.match(/\n# Briefing\n([\s\S]*?)\n# /) || [])[1] || '';
-  dominios.push({ ...meta, briefing: [...brief.matchAll(/^- (.+)$/gm)].map(m => m[1]) });
+  dominios.push({ ...meta, cert: C.id, usa: (meta.usa || '').split(',').map(s => s.trim()).filter(Boolean), briefing: [...brief.matchAll(/^- (.+)$/gm)].map(m => m[1]) });
   for (const b of md.split(/^## /m).slice(1)) questoes.push(questao(b, meta.id));
 }
 
 // ---------- simulado: cenários longos, fora das estações ----------
-const arqs = p => { try { return readdirSync(join(raiz, p)).filter(f => f.endsWith('.md')).sort(); } catch { return []; } };
-for (const f of arqs('content/simulado')) {
-  const md = ler('content/simulado/' + f), dom = (md.match(/^dominio: *(.+)$/m) || [])[1];
-  if (!dominios.some(d => d.id === dom)) { erros.push(`simulado/${f}: dominio inválido`); continue; }
+// Sem "dominio:" no topo, o domínio vem do prefixo do ID (arquivos do Architect misturam domínios).
+// "cenario:" agrupa questões que dividem um contexto, mostrado acima de cada enunciado.
+for (const C of CERTS) for (const f of arqs(C.dir + '/simulado')) {
+  const md = ler(C.dir + '/simulado/' + f), fixo = (md.match(/^dominio: *(.+)$/m) || [])[1], cen = (md.match(/^cenario: *(.+)$/m) || [])[1];
+  if (fixo && !dominios.some(d => d.id === fixo && d.cert === C.id)) { erros.push(`simulado/${f}: dominio inválido`); continue; }
+  if (cen) cenarios[cen] = { cert: C.id, titulo: (md.match(/^titulo: *(.+)$/m) || [])[1], texto: ((md.match(/\n# Contexto\n([\s\S]*?)\n# /) || [])[1] || '').trim() };
+  if (cen && (!cenarios[cen].titulo || !cenarios[cen].texto)) erros.push(`simulado/${f}: cenário sem titulo ou # Contexto`);
   for (const b of md.split(/^## /m).slice(1)) {
-    const q = { ...questao(b, dom), sim: true }; questoes.push(q);
+    const dom = fixo || b.split('\n')[0].trim().split('-')[0];
+    if (!dominios.some(d => d.id === dom && d.cert === C.id)) { erros.push(`simulado/${f}: ${b.split('\n')[0]} com domínio de outra prova`); continue; }
+    const q = { ...questao(b, dom), sim: true, ...(cen ? { cenario: cen } : {}) }; questoes.push(q);
     if (q.tipo === 'ordem') erros.push(`${q.id}: simulado não usa ordem`);
     if (q.texto.split(' ').length < 25) avisos.push(`${q.id}: cenário de simulado curto (menos de 25 palavras)`);
   }
 }
 
 // ---------- inglês: só texto; tipo e gabarito vêm do português ----------
-const en = { questoes: {}, briefing: {}, ui: {} };
-for (const f of readdirSync(join(raiz, 'content/dominios')).filter(f => f.endsWith('.md')).sort()) {
-  const dom = (ler('content/dominios/' + f).match(/^id: *(.+)$/m) || [])[1];
-  let md; try { md = ler('content/dominios-en/' + f); } catch { erros.push(`dominios-en/${f}: arquivo não existe`); continue; }
+const en = { questoes: {}, briefing: {}, ui: {}, cenarios: {} };
+for (const C of CERTS) for (const f of arqs(C.dir + '/dominios')) {
+  const dom = (ler(C.dir + '/dominios/' + f).match(/^id: *(.+)$/m) || [])[1];
+  let md; try { md = ler(C.dir + '/dominios-en/' + f); } catch { erros.push(`${C.dir}/dominios-en/${f}: arquivo não existe`); continue; }
   en.briefing[dom] = [...md.split(/^# Questions/m)[0].matchAll(/^- (.+)$/gm)].map(m => m[1]);
   const base = dominios.find(d => d.id === dom).briefing;
   if (en.briefing[dom].length !== base.length) erros.push(`dominios-en/${f}: briefing com ${en.briefing[dom].length} itens, esperado ${base.length}`);
   traduzir(md, 'dominios-en/' + f, false);
 }
-for (const f of arqs('content/simulado-en')) traduzir(ler('content/simulado-en/' + f), 'simulado-en/' + f, true);
+for (const C of CERTS) for (const f of arqs(C.dir + '/simulado-en')) {
+  const md = ler(C.dir + '/simulado-en/' + f), cen = (ler(C.dir + '/simulado/' + f).match(/^cenario: *(.+)$/m) || [])[1];
+  if (cen) { en.cenarios[cen] = { titulo: (md.match(/^title: *(.+)$/m) || [])[1], texto: ((md.match(/\n# Context\n([\s\S]*?)\n# /) || [])[1] || '').trim() }; if (!en.cenarios[cen].titulo || !en.cenarios[cen].texto) erros.push(`simulado-en/${f}: falta title ou # Context`); }
+  traduzir(md, 'simulado-en/' + f, true);
+}
 function traduzir(md, f, sim) {
   for (const b of md.split(/^## /m).slice(1)) {
     const ls = b.split('\n'), id = ls.shift().trim(), q = questoes.find(x => x.id === id);
@@ -111,13 +123,24 @@ for (const f of ['jogo', 'painel', 'metro', 'visual']) for (const m of ler(`src/
 
 const ids = new Set();
 for (const q of questoes) { if (ids.has(q.id)) erros.push(`${q.id}: ID duplicado`); ids.add(q.id); }
+// "usa:" reaproveita questões de outra prova na linha; não podem ser do simulado nem repetir.
+const usadas = new Set();
+for (const d of dominios) for (const id of d.usa) {
+  const q = questoes.find(x => x.id === id);
+  if (!q || q.sim || q.tipo === 'ordem') erros.push(`${d.id}: usa "${id}", que não existe ou não serve para estação`);
+  if (usadas.has(id)) erros.push(`${d.id}: "${id}" reaproveitada em duas linhas`); usadas.add(id);
+}
+for (const d of dominios) if (!d.cert) erros.push(`${d.id}: sem prova`);
 
 const [versoes, pesos] = tabelas(ler('content/prova.md'));
 const bal = Object.fromEntries(tabelas(ler('content/balanceamento.md'))[0].map(l => [l.chave, l.valor]));
 for (const v of versoes) {
-  const soma = pesos.reduce((s, p) => s + p[v.id], 0);
+  if (!CERTS.some(c => c.id === v.cert)) erros.push(`prova.md: versão "${v.id}" sem cert válido`);
+  const soma = pesos.reduce((s, p) => s + (+p[v.id] || 0), 0);
   if (Math.abs(soma - 100) > 0.5) erros.push(`prova.md: pesos de "${v.id}" somam ${soma}`);
   for (const p of pesos) {
+    if (+p[v.id] && dominios.find(d => d.id === p.dominio)?.cert !== v.cert) erros.push(`prova.md: ${p.dominio} tem peso em "${v.id}", de outra prova`);
+    if (v.cert !== 'dev') continue;
     const tem = questoes.filter(q => q.dominio === p.dominio && q.tipo !== 'ordem').length;
     const quer = Math.ceil(p[v.id] * v.questoes / 100);
     if (tem < quer) avisos.push(`simulado "${v.id}": ${p.dominio} tem ${tem} questões e pede até ${quer}`);
@@ -132,7 +155,7 @@ if (pct > 45) avisos.push(`a correta é a mais longa em ${pct}% das questões ú
 
 if (erros.length) { console.error('ERROS:\n- ' + erros.join('\n- ')); process.exit(1); }
 
-const dados = JSON.stringify({ dominios, questoes, versoes, pesos, bal, en }).replace(/</g, '\\u003c');
+const dados = JSON.stringify({ dominios, questoes, versoes, pesos, bal, en, cenarios }).replace(/</g, '\\u003c');
 const html = ler('src/modelo.html')
   .replace('/*ESTILO*/', () => ler('src/estilo.css'))
   .replace('/*DADOS*/', () => dados)

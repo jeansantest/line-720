@@ -5,18 +5,19 @@ const Q = Object.fromEntries(D.questoes.map(q => [q.id, q]));
 const app = document.getElementById('app');
 
 /* ---------- estado ---------- */
-const VAZIO = () => ({ v: 1, idioma: Idioma.navegador(), xp: 0, estrelas: {}, cartas: {}, versao: 'nova', provas: [], prova: null, som: true, trem: 0, dias: { ultimo: '', n: 0 }, mis: { dia: '', q: 0, c: 0, v: 0, pago: [] } });
+const VAZIO = () => ({ v: 1, idioma: Idioma.navegador(), cert: 'dev', xp: 0, estrelas: {}, cartas: {}, versao: 'nova', provas: [], prova: null, som: true, trem: 0, dias: { ultimo: '', n: 0 }, mis: { dia: '', q: 0, c: 0, v: 0, pago: [] } });
 let S = VAZIO();
 try { S = valido(JSON.parse(localStorage.getItem(CHAVE))) || VAZIO(); } catch {}
 function valido(o) {
   if (!o || typeof o !== 'object' || o.v !== 1) return null;
   const r = VAZIO();
   if (Number.isFinite(o.xp) && o.xp >= 0) r.xp = o.xp;
-  if (D.versoes.some(v => v.id === o.versao)) r.versao = o.versao;
+  if (D.versoes.some(v => v.id === o.versao && v.cert === 'dev')) r.versao = o.versao;
+  if (D.versoes.some(v => v.cert === o.cert)) r.cert = o.cert;
   for (const [k, n] of Object.entries(o.estrelas || {})) if (/^[a-z]+-\d+$/.test(k) && [1, 2, 3].includes(n)) r.estrelas[k] = n;
   for (const [k, c] of Object.entries(o.cartas || {}))
     if (Q[k] && c && Number.isInteger(c.caixa) && c.caixa >= 0 && c.caixa < SRS.length && Number.isFinite(c.quando)) r.cartas[k] = { caixa: c.caixa, quando: c.quando, vistas: +c.vistas || 1, certas: +c.certas || 0, ultima: !!c.ultima };
-  if (Array.isArray(o.provas)) r.provas = o.provas.filter(p => p && Number.isFinite(p.nota) && Number.isFinite(p.quando)).slice(-20);
+  if (Array.isArray(o.provas)) r.provas = o.provas.filter(p => p && Number.isFinite(p.nota) && Number.isFinite(p.quando)).map(p => ({ nota: p.nota, quando: p.quando, cert: p.cert === 'arq' ? 'arq' : 'dev' })).slice(-40);
   if (['pt', 'en'].includes(o.idioma)) r.idioma = o.idioma;
   if (typeof o.som === 'boolean') r.som = o.som;
   if (TRENS[o.trem] && TRENS[o.trem].nivel <= nivelDe(r.xp)) r.trem = o.trem;
@@ -59,11 +60,15 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const inl = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*\s][^*]*)\*/g, '<em>$1</em>');
 const md = s => s.split(/```\w*\n([\s\S]*?)```/).map((t, i) => i % 2 ? `<pre><code>${esc(t)}</code></pre>` : t.trim().split(/\n\n+/).filter(Boolean).map(p => `<p>${inl(p)}</p>`).join('')).join('');
 const misturar = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const doDom = id => D.questoes.filter(q => q.dominio === id && !q.sim);
+// Linha de um domínio: questões próprias intercaladas com as reaproveitadas de outra prova ("usa:").
+const DOM = Object.fromEntries(D.dominios.map(d => [d.id, d]));
+const doDom = id => { const p = D.questoes.filter(q => q.dominio === id && !q.sim), u = DOM[id].usa.map(x => Q[x]), r = []; for (let i = 0; i < Math.max(p.length, u.length); i++) r.push(...[u[i], p[i]].filter(Boolean)); return r; };
+const doms = () => D.dominios.filter(d => d.cert === S.cert);
 const estacoes = id => { const q = doDom(id), r = []; for (let i = 0; i < q.length; i += TAM) r.push(q.slice(i, i + TAM)); if (r.length > 1 && r.at(-1).length < 3) { const u = r.pop(); r.at(-1).push(...u); } return r; };
 const nomeV = v => Idioma.atual === 'en' ? v.nome_en : v.nome;
-const peso = (id, v = S.versao) => D.pesos.find(p => p.dominio === id)[v];
-const versao = (v = S.versao) => D.versoes.find(x => x.id === v);
+const peso = (id, v = versao().id) => +D.pesos.find(p => p.dominio === id)[v] || 0;
+const versao = v => D.versoes.find(x => x.id === (v || (S.cert === 'dev' ? S.versao : D.versoes.find(y => y.cert === S.cert).id)));
+const CERTS = [['dev', 'Developer', 'CCDV-F'], ['arq', 'Architect', 'CCAR-F']];
 const domin = id => { const q = doDom(id); return q.filter(x => S.cartas[x.id]?.ultima).length / q.length; };
 const pct = x => Math.round(x * 100) + '%';
 const notaDe = x => Math.round(100 + 900 * x);
@@ -93,7 +98,7 @@ const topoPag = () => scrollTo(0, 0);
 // Acesa (último acerto vale): pergunta, gabarito e explicação. Apagada: só pergunta e alternativas,
 // para que olhar a cidade não entregue a resposta antes de a pessoa acertar.
 function verJanela(id) {
-  const q = Q[id], c = S.cartas[id], acesa = !!c?.ultima, d = D.dominios.find(x => x.id === q.dominio);
+  const q = Q[id], c = S.cartas[id], acesa = !!c?.ultima, d = doms().find(x => doDom(x.id).includes(q)) || DOM[q.dominio];
   let dlg = document.getElementById('janela');
   if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'janela'; document.body.append(dlg); dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-fechar]')) dlg.close(); }); }
   const ops = q.tipo === 'ordem'
@@ -114,27 +119,28 @@ function verJanela(id) {
 const novas = new Set();
 function mapa() {
   V = null; Som.on = S.som;
-  const pronto = D.dominios.reduce((s, d) => s + domin(d.id) * peso(d.id), 0) / D.dominios.reduce((s, d) => s + peso(d.id), 0);
+  const pronto = doms().reduce((s, d) => s + domin(d.id) * peso(d.id), 0) / doms().reduce((s, d) => s + peso(d.id), 0);
   const venc = vencidas().length, v = versao(), nivel = nivelDe(S.xp), m = missoes(), seq = sequencia();
-  const ult = S.provas.at(-1);
-  tela(`<header class="topo"><div><h1>${t('Line 720')}</h1><p>${t('Viaje pelos 8 domínios da Claude Certified Developer – Foundations. Destino: {0} pontos.', v.corte)}</p></div>
+  const ult = S.provas.filter(p => p.cert === S.cert).at(-1);
+  tela(`<header class="topo"><div><h1>${t('Line 720')}</h1><p>${t('Viaje pelos {0} domínios da {1}. Destino: {2} pontos.', doms().length, S.cert === 'arq' ? 'Claude Certified Architect – Foundations' : 'Claude Certified Developer – Foundations', v.corte)}</p>
+  <div class="idioma cert" role="group" aria-label="${t('Certificação')}">${CERTS.map(([c, n, cod]) => `<button data-a="cert:${c}" aria-pressed="${S.cert === c}"><b>${n}</b> <span class="cod">${cod}</span></button>`).join('')}</div></div>
   <div class="lado"><div class="idioma" role="group" aria-label="${t('Idioma')}">${[['pt', 'PT', 'Português'], ['en', 'EN', 'English']].map(([l, s, n]) => `<button data-a="lang:${l}" lang="${l}" aria-pressed="${S.idioma === l}" title="${n}"><b>${s}</b> ${n}</button>`).join('')}</div><div class="nota num"><b>${pct(pronto)}</b><span class="suave">${t('do percurso dominado')}</span></div></div></header>
   <div class="dia">${Painel.fogo(seq, S.dias.ultimo === diaDe())}${Painel.nivel(S.xp, B.xp_nivel, TRENS)}${Painel.missoes(listaMis(), B.missao_xp)}</div>
   <div class="painel fila">
     <button data-a="rev" ${venc ? '' : 'disabled'}>${t('Revisão: {0} para hoje', venc)}</button>
-    <select data-c="versao" aria-label="${t('Versão da prova')}">${D.versoes.map(x => `<option value="${x.id}" ${x.id === S.versao ? 'selected' : ''}>${t('Prova: {0}', esc(nomeV(x)))}</option>`).join('')}</select>
+    ${S.cert !== 'dev' ? '' : `<select data-c="versao" aria-label="${t('Versão da prova')}">${D.versoes.filter(x => x.cert === 'dev').map(x => `<option value="${x.id}" ${x.id === S.versao ? 'selected' : ''}>${t('Prova: {0}', esc(nomeV(x)))}</option>`).join('')}</select>`}
     ${ult ? `<span class="suave num">${t('Último simulado: {0}', ult.nota)}</span>` : ''}
   </div>
-  ${Metro.html({ pronto, botao: S.prova ? t('Continuar simulado') : t('Simulado: {0} questões', v.questoes), linhas: D.dominios.map(d => { const es = estacoes(d.id), st = es.map((_, i) => S.estrelas[`${d.id}-${i}`] || 0), p = st.findIndex((s, i) => !s && (i === 0 || st[i - 1])); return { id: d.id, nome: d.nome, cor: d.cor, peso: peso(d.id), pct: domin(d.id), est: st.map((s, i) => ({ s, livre: i === 0 || !!s || !!st[i - 1], prox: i === p })) }; }) })}
+  ${Metro.html({ pronto, botao: S.prova ? t('Continuar simulado') : t('Simulado: {0} questões', v.questoes), linhas: doms().map(d => { const es = estacoes(d.id), st = es.map((_, i) => S.estrelas[`${d.id}-${i}`] || 0), p = st.findIndex((s, i) => !s && (i === 0 || st[i - 1])); return { id: d.id, nome: d.nome, cor: d.cor, peso: peso(d.id), pct: domin(d.id), est: st.map((s, i) => ({ s, livre: i === 0 || !!s || !!st[i - 1], prox: i === p })) }; }) })}
   <h2 style="margin:36px 0 12px">${t('Garagem')}</h2><div class="garagem">${TRENS.map((tr, i) => `<button class="tremb ${S.trem === i ? 'sel' : ''}" data-a="trem:${i}" aria-pressed="${S.trem === i}" ${nivel >= tr.nivel ? '' : 'disabled'}><span class="mini" style="--a:${tr.a};--b:${tr.b}"></span><b>${t(tr.nome)}</b><small>${nivel >= tr.nivel ? (S.trem === i ? t('Em uso') : t('Disponível')) : t('Nível {0}', tr.nivel)}</small></button>`).join('')}</div>
   <footer><p>${t('Toque numa janela para ver a questão.')} ${t('Cada janela da cidade é uma questão: acende quando seu último acerto vale. A espessura de cada linha é o peso do domínio. Projeto independente, sem vínculo com a Anthropic; questões autorais.')}</p>
   <div class="fila"><button class="link" data-a="som">${S.som ? t('Desligar som') : t('Ligar som')}</button><button class="link" data-a="exp">${t('Exportar progresso')}</button><button class="link" data-a="imp">${t('Importar progresso')}</button><button class="link" data-a="zerar">${t('Apagar progresso')}</button></div><p id="msg" role="status"></p></footer>`,
-  { lang: l => { S.idioma = l; Idioma.usar(l); salvar(); Som.toque(); mapa(); foco(`[data-a="lang:${l}"]`); }, prova: () => S.prova ? prova() : antesProva(), rev: revisao, est: k => { const [d, i] = k.split('-'); briefing(d, +i); },
+  { cert: c => { if (c === S.cert) return; S.cert = c; salvar(); Som.toque(); mapa(); foco(`[data-a="cert:${c}"]`); }, lang: l => { S.idioma = l; Idioma.usar(l); salvar(); Som.toque(); mapa(); foco(`[data-a="lang:${l}"]`); }, prova: () => S.prova ? prova() : antesProva(), rev: revisao, est: k => { const [d, i] = k.split('-'); briefing(d, +i); },
     versao: el => { S.versao = el.value; salvar(); mapa(); foco('select'); }, exp: exportar, imp: importar,
     som: () => { S.som = !S.som; salvar(); mapa(); foco('[data-a=som]'); Som.toque(); }, trem: i => { S.trem = +i; salvar(); Som.poder(); mapa(); foco(`[data-a="trem:${i}"]`); },
     zerar: () => { if (confirm(t('Apagar todo o progresso deste navegador? Não dá para desfazer.'))) { S = { ...VAZIO(), idioma: S.idioma }; salvar(); mapa(); } } });
   Metro.desenhar();
-  Cena.mapa(D.dominios.map(d => ({ cor: d.cor, janelas: doDom(d.id).map(q => ({ id: q.id, on: !!S.cartas[q.id]?.ultima })) })), TRENS[S.trem], [...novas], verJanela);
+  Cena.mapa(doms().map(d => ({ cor: d.cor, janelas: doDom(d.id).map(q => ({ id: q.id, on: !!S.cartas[q.id]?.ultima })) })), TRENS[S.trem], [...novas], verJanela);
   novas.clear();
   topoPag();
 }
@@ -191,7 +197,7 @@ function listaOps(q, ordem, sel, { fora = [], resp = false } = {}) {
 }
 const alternar = (q, sel, x) => q.tipo === 'unica' ? [x] : sel.includes(x) ? sel.filter(y => y !== x) : sel.length < q.certas.length ? [...sel, x] : sel;
 function desenhar() {
-  const q = V.qs[V.i], d = D.dominios.find(x => x.id === q.dominio), cabe = c => V.usado + c < B.janela;
+  const q = V.qs[V.i], d = DOM[V.dom || q.dominio], cabe = c => V.usado + c < B.janela;
   const pode = q.tipo === 'ordem' || V.sel.length === q.certas.length, cache = V.combo >= B.streak_cache;
   tela(`<div style="--cor:${V.cor}"><div class="hud"><div class="fila entre"><strong>${esc(V.titulo)}<small class="suave num"> ${t('{0} de {1}', V.i + 1, V.qs.length)}</small></strong>${Painel.mini(sequencia(), S.dias.ultimo === diaDe(), S.xp, B.xp_nivel)}</div>
   ${V.livre ? '' : `<div class="barra ${V.usado > B.janela * .75 ? 'cheia' : ''}" role="img" aria-label="${t('Context window: {0}k de {1}k tokens', V.usado, B.janela)}"><i style="width:${Math.min(100, V.usado / B.janela * 100)}%"></i></div>
@@ -272,11 +278,21 @@ function antesProva() {
 // Cenários inéditos primeiro, depois os já vistos, depois questões das estações.
 const poolProva = id => { const s = misturar(D.questoes.filter(q => q.dominio === id && q.sim)); return [...s.filter(q => !S.cartas[q.id]), ...s.filter(q => S.cartas[q.id]), ...misturar(doDom(id).filter(q => q.tipo !== 'ordem'))]; };
 function montar(v) {
+  if (v.cert !== 'dev') return montarCenarios(v);
   const tot = D.dominios.reduce((s, d) => s + peso(d.id, v.id), 0);
   const c = D.dominios.map(d => { const ex = peso(d.id, v.id) / tot * v.questoes, pool = poolProva(d.id); return { ex, pool, n: Math.min(Math.floor(ex), pool.length) }; });
   let falta = v.questoes - c.reduce((s, x) => s + x.n, 0);
   while (falta > 0) { const x = c.filter(x => x.n < x.pool.length).sort((a, b) => (b.ex - b.n) - (a.ex - a.n))[0]; if (!x) break; x.n++; falta--; }
   return misturar(c.flatMap(x => x.pool.slice(0, x.n)));
+}
+// Architect: a prova sorteia cenários; cada cenário traz um bloco de questões que dividem o contexto.
+// Inéditos primeiro; dentro de um cenário a ordem das questões é embaralhada.
+function montarCenarios(v) {
+  const cs = misturar(Object.keys(D.cenarios).filter(c => D.cenarios[c].cert === v.cert)), qs = c => D.questoes.filter(q => q.cenario === c);
+  const novos = c => qs(c).filter(q => !S.cartas[q.id]).length / qs(c).length;
+  cs.sort((a, b) => novos(b) - novos(a));
+  const r = []; for (const c of cs) { if (r.length >= v.questoes) break; r.push(...misturar(qs(c)).slice(0, v.questoes - r.length)); }
+  return r;
 }
 function prova() {
   const P = S.prova;
@@ -287,7 +303,7 @@ function prova() {
   const ir = n => { P.i = Math.max(0, Math.min(P.itens.length - 1, n)); salvar(); prova(); topoPag(); };
   const escolher = x => { it.resp = alternar(q, it.resp, x); salvar(); prova(); foco(`[data-a="op:${x}"]`); };
   tela(`<div class="hud fila entre"><strong class="num">${t('Questão {0} de {1}', P.i + 1, P.itens.length)}</strong><strong class="num" id="rel"></strong></div>
-  <div class="enun">${md(q.texto)}</div><div class="ops">${listaOps(q, it.ordem, it.resp)}</div>
+  ${cenarioHtml(q)}<div class="enun">${md(q.texto)}</div><div class="ops">${listaOps(q, it.ordem, it.resp)}</div>
   <div class="fila entre"><div class="fila"><button data-a="ant" ${P.i ? '' : 'disabled'}>${t('Anterior')}</button><button class="cheio" data-a="seg" ${P.i < P.itens.length - 1 ? '' : 'disabled'}>${t('Próxima')}</button></div><button data-a="marca" aria-pressed="${it.marca}">${it.marca ? t('Desmarcar') : t('Marcar para rever')}</button></div>
   <div class="grade">${P.itens.map((x, i) => `<button class="num ${x.resp.length === Q[x.id].certas.length ? 'r' : ''} ${x.marca ? 'm' : ''} ${i === P.i ? 'at' : ''}" data-a="n:${i}" aria-label="${[t('Questão {0}', i + 1), x.resp.length && t('respondida'), x.marca && t('marcada')].filter(Boolean).join(', ')}">${i + 1}</button>`).join('')}</div>
   <div class="fila"><button data-a="fim">${t('Entregar ({0} respondidas)', resp)}</button><button class="link" data-a="sair">${t('Voltar ao mapa')}</button></div>`,
@@ -297,6 +313,7 @@ function prova() {
   const tique = () => { const r = Math.max(0, P.fim - Date.now()) / 1000 | 0; if (!r) return corrigir(); document.getElementById('rel').textContent = `${r / 3600 | 0}:${String((r % 3600) / 60 | 0).padStart(2, '0')}:${String(r % 60).padStart(2, '0')}`; };
   relogio = setInterval(tique, 1000); tique();
 }
+const cenarioHtml = q => { const c = q.cenario && D.cenarios[q.cenario]; if (!c) return ''; const e = Idioma.atual === 'en' && D.en.cenarios[q.cenario] || c; return `<details class="cenario" open><summary>${t('Cenário: {0}', esc(e.titulo))}</summary>${md(e.texto)}</details>`; };
 function corrigir() {
   clearInterval(relogio);
   const P = S.prova; if (!P) return;
@@ -309,12 +326,12 @@ function corrigir() {
   }
   ganhar(certas * B.xp_acerto);
   const nota = notaDe(certas / P.itens.length);
-  S.provas.push({ nota, quando: Date.now() }); S.provas = S.provas.slice(-20); S.prova = null; salvar();
+  S.provas.push({ nota, quando: Date.now(), cert: v.cert }); S.provas = S.provas.slice(-40); S.prova = null; salvar();
   tela(`<div class="pilha"><h2>${nota >= v.corte ? t('Você chegou à estação {0}', v.corte) : t('Faltaram {0} pontos', v.corte - nota)}</h2><div class="result num">${nota}</div>
   <p style="max-width:62ch">${t('{0} de {1} certas. Nota de treino, linear: a Anthropic não publica a conversão da nota real, então não use como previsão exata.', certas, P.itens.length)}</p></div>
-  <table><tr><th>${t('Domínio')}</th><th>${t('Acerto')}</th></tr>${D.dominios.filter(d => por[d.id]).map(d => `<tr><td>${esc(d.nome)}</td><td class="num">${por[d.id].c}/${por[d.id].n}</td></tr>`).join('')}</table>
+  <table><tr><th>${t('Domínio')}</th><th>${t('Acerto')}</th></tr>${doms().filter(d => por[d.id]).map(d => `<tr><td>${esc(d.nome)}</td><td class="num">${por[d.id].c}/${por[d.id].n}</td></tr>`).join('')}</table>
   <button class="cheio" data-a="mapa">${t('Voltar ao mapa')}</button>
-  ${erros.length ? `<h2 style="margin:36px 0 12px">${t('Correção')}</h2>${erros.map(it => { const q = Q[it.id]; return `<div class="enun">${md(q.texto)}</div><div class="ops">${listaOps(q, it.ordem, it.resp, { resp: true })}</div><div class="porque">${md(q.porque)}</div>`; }).join('')}` : ''}`, { mapa });
+  ${erros.length ? `<h2 style="margin:36px 0 12px">${t('Correção')}</h2>${erros.map(it => { const q = Q[it.id]; return `${cenarioHtml(q)}<div class="enun">${md(q.texto)}</div><div class="ops">${listaOps(q, it.ordem, it.resp, { resp: true })}</div><div class="porque">${md(q.porque)}</div>`; }).join('')}` : ''}`, { mapa });
   if (nota >= v.corte) { Som.festa(); Fx.festa(['#f2b705', '#fff3c4', '#6fd398']); }
   topoPag();
 }

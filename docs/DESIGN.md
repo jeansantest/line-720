@@ -49,3 +49,8 @@ Marcação em `src/painel.js`, estilo no fim de `src/estilo.css`, regras em `src
 - Seletor PT/EN no topo da tela inicial. Trocar não altera progresso; primeira vez segue o idioma do navegador.
 - Mapa: cada linha é um domínio, espessura = peso, trecho aceso = estações concluídas, estação amarela = próxima, cadeado = bloqueada. Todas descem até a estação 720, onde fica o simulado; a linha só acende até lá quando completa.
 - Linhas com muitas estações viram serpentina; a última fila sempre segue para a direita, rumo à 720.
+
+## Duas provas (v1.6)
+- Seletor Developer/Architect na tela inicial. XP, nível, chama, missões e garagem são comuns; mapa, estações, percentual e simulado são de cada prova.
+- No Architect, cada linha mistura questões próprias com questões do Developer que cobrem o mesmo objetivo (`usa:`). Acertar uma delas acende a janela nas duas cidades.
+- O simulado do Architect mostra o contexto do cenário acima de cada questão, como na prova real.
