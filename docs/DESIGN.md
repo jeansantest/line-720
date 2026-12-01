@@ -54,3 +54,10 @@ Marcação em `src/painel.js`, estilo no fim de `src/estilo.css`, regras em `src
 - Seletor Developer/Architect na tela inicial. XP, nível, chama, missões e garagem são comuns; mapa, estações, percentual e simulado são de cada prova.
 - No Architect, cada linha mistura questões próprias com questões do Developer que cobrem o mesmo objetivo (`usa:`). Acertar uma delas acende a janela nas duas cidades.
 - O simulado do Architect mostra o contexto do cenário acima de cada questão, como na prova real.
+
+## Vontade de terminar a linha (v1.7)
+Tudo recompensa aprendizado: nenhuma mecânica pune nem dá prêmio por acaso.
+- **Passageiros:** cada estação liberada mostra um passageiro por questão ainda não dominada (máximo 5 desenhados). Passar com 4/5 deixa 1 esperando, um convite para voltar e fazer 3 estrelas.
+- **Estação terminal:** a última parada de cada linha (troféu) libera quando todas as estações têm estrela. Mini-simulado de `terminal_questoes` questões sorteadas da linha inteira, sem /compact, grep nem advisor e sem custo de tokens. Com `terminal_corte`% a linha conclui e acende até a 720. Medalha: bronze (corte), prata (80%), ouro (100%). Guardada em `S.term[dominio]`, separada das estrelas, para continuar valendo quando a linha ganhar estações.
+- **Quase lá:** a linha começada mais perto do fim ganha um selo quando faltam de 1 a 3 paradas (terminal conta). O resultado da estação diz quantas paradas faltam e, na última, leva direto à terminal.
+- **Missão da linha:** 4ª missão diária, "avançar uma estação na linha X". A linha é escolhida na primeira visita do dia (a começada mais perto do fim; senão a primeira por concluir) e só muda se o jogador trocar de prova antes de avançar. Conta quando uma estação ganha estrela nova ou mais estrelas, ou a terminal sobe de medalha.

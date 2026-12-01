@@ -127,3 +127,29 @@ A coluna `pt` é a chave usada no código (`t('...')`). Para mudar o português,
 | Viaje pelos {0} domínios da {1}. Destino: {2} pontos. | Travel through the {0} domains of {1}. Destination: {2} points. |
 | Certificação | Certification |
 | Cenário: {0} | Scenario: {0} |
+| 1 passageiro esperando | 1 passenger waiting |
+| {0} passageiros esperando | {0} passengers waiting |
+| Avançar uma estação na linha {0} | Advance one station on the {0} line |
+| Falta 1 parada para concluir a linha. | 1 stop left to complete the line. |
+| Faltam {0} paradas para concluir a linha. | {0} stops left to complete the line. |
+| Ir para a estação terminal | Go to the terminal station |
+| Linha concluída | Line complete |
+| Medalha {0} | {0} medal |
+| medalha {0} | {0} medal |
+| Medalhas: bronze a partir de {0}%, prata a partir de 80%, ouro com tudo certo. | Medals: bronze from {0}%, silver from 80%, gold for a perfect run. |
+| Quase lá: falta 1 parada | Almost there: 1 stop left |
+| Quase lá: faltam {0} paradas | Almost there: {0} stops left |
+| Sua melhor: {0}. | Your best: {0}. |
+| São necessários {0}% para concluir a linha. | You need {0}% to complete the line. |
+| nenhuma | none |
+| bronze | bronze |
+| prata | silver |
+| ouro | gold |
+| conclua as estações da linha | finish the line's stations |
+| estação terminal | terminal station |
+| liberada | unlocked |
+| {0} questões sorteadas de todas as estações da linha, sem /compact, grep nem advisor. Acerte {1}% para concluir a linha e acender o caminho até a 720. | {0} questions drawn from every station on the line, with no /compact, grep or advisor. Score {1}% to complete the line and light the track to 720. |
+| {0}, terminal | {0}, terminal |
+| {0}: estação terminal | {0}: terminal station |
+| falta 1 | 1 left |
+| faltam {0} | {0} left |

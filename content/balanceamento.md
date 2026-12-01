@@ -21,3 +21,5 @@ Tokens em milhares (k).
 | meta_viagens | 1 | missão: estação ou revisão concluída |
 | corte_estacao | 60 | % para liberar a próxima |
 | srs_dias | 0,1,3,7,16 | intervalo por caixa Leitner |
+| terminal_questoes | 10 | mini-simulado da estação terminal |
+| terminal_corte | 70 | % para concluir a linha (bronze) |

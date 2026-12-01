@@ -5,7 +5,7 @@ const Q = Object.fromEntries(D.questoes.map(q => [q.id, q]));
 const app = document.getElementById('app');
 
 /* ---------- estado ---------- */
-const VAZIO = () => ({ v: 1, idioma: Idioma.navegador(), cert: 'dev', xp: 0, estrelas: {}, cartas: {}, versao: 'nova', provas: [], prova: null, som: true, trem: 0, dias: { ultimo: '', n: 0 }, mis: { dia: '', q: 0, c: 0, v: 0, pago: [] } });
+const VAZIO = () => ({ v: 1, idioma: Idioma.navegador(), cert: 'dev', xp: 0, estrelas: {}, term: {}, cartas: {}, versao: 'nova', provas: [], prova: null, som: true, trem: 0, dias: { ultimo: '', n: 0 }, mis: { dia: '', q: 0, c: 0, v: 0, l: 0, alvo: '', pago: [] } });
 let S = VAZIO();
 try { S = valido(JSON.parse(localStorage.getItem(CHAVE))) || VAZIO(); } catch {}
 function valido(o) {
@@ -15,6 +15,7 @@ function valido(o) {
   if (D.versoes.some(v => v.id === o.versao && v.cert === 'dev')) r.versao = o.versao;
   if (D.versoes.some(v => v.cert === o.cert)) r.cert = o.cert;
   for (const [k, n] of Object.entries(o.estrelas || {})) if (/^[a-z]+-\d+$/.test(k) && [1, 2, 3].includes(n)) r.estrelas[k] = n;
+  for (const [k, n] of Object.entries(o.term || {})) if (D.dominios.some(d => d.id === k) && [1, 2, 3].includes(n)) r.term[k] = n;
   for (const [k, c] of Object.entries(o.cartas || {}))
     if (Q[k] && c && Number.isInteger(c.caixa) && c.caixa >= 0 && c.caixa < SRS.length && Number.isFinite(c.quando)) r.cartas[k] = { caixa: c.caixa, quando: c.quando, vistas: +c.vistas || 1, certas: +c.certas || 0, ultima: !!c.ultima };
   if (Array.isArray(o.provas)) r.provas = o.provas.filter(p => p && Number.isFinite(p.nota) && Number.isFinite(p.quando)).map(p => ({ nota: p.nota, quando: p.quando, cert: p.cert === 'arq' ? 'arq' : 'dev' })).slice(-40);
@@ -23,7 +24,7 @@ function valido(o) {
   if (TRENS[o.trem] && TRENS[o.trem].nivel <= nivelDe(r.xp)) r.trem = o.trem;
   const ehDia = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s);
   if (o.dias && ehDia(o.dias.ultimo) && Number.isInteger(o.dias.n) && o.dias.n > 0) r.dias = { ultimo: o.dias.ultimo, n: o.dias.n };
-  if (o.mis && ehDia(o.mis.dia)) r.mis = { dia: o.mis.dia, q: o.mis.q | 0, c: o.mis.c | 0, v: o.mis.v | 0, pago: Array.isArray(o.mis.pago) ? o.mis.pago.filter(k => ['q', 'c', 'v'].includes(k)) : [] };
+  if (o.mis && ehDia(o.mis.dia)) r.mis = { dia: o.mis.dia, q: o.mis.q | 0, c: o.mis.c | 0, v: o.mis.v | 0, l: o.mis.l | 0, alvo: D.dominios.some(d => d.id === o.mis.alvo) ? o.mis.alvo : '', pago: Array.isArray(o.mis.pago) ? o.mis.pago.filter(k => ['q', 'c', 'v', 'l'].includes(k)) : [] };
   const p = o.prova;
   if (p && Number.isFinite(p.fim) && Array.isArray(p.itens) && p.itens.length && p.itens.every(i => i && Q[i.id] && Q[i.id].tipo !== 'ordem' && Array.isArray(i.ordem) && Array.isArray(i.resp) && i.ordem.length === Q[i.id].ops.length && [...i.ordem].sort((a, b) => a - b).every((x, k) => x === k) && i.resp.every(x => i.ordem.includes(x)))) {
     r.prova = { fim: p.fim, versao: D.versoes.some(v => v.id === p.versao) ? p.versao : r.versao, i: Math.min(Math.max(0, p.i | 0), p.itens.length - 1), itens: p.itens.map(i => ({ id: i.id, ordem: i.ordem, resp: i.resp, marca: !!i.marca })) };
@@ -38,8 +39,14 @@ function nivelDe(xp) { return Math.floor(xp / B.xp_nivel) + 1; }
 const diaDe = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const ontem = () => { const d = new Date(); d.setDate(d.getDate() - 1); return diaDe(d); };
 const sequencia = () => [diaDe(), ontem()].includes(S.dias.ultimo) ? S.dias.n : 0;
-const MISSOES = { get q() { return [t('Responder {0} questões', B.meta_questoes), B.meta_questoes]; }, get c() { return [t('Fazer {0} cache hits', B.meta_cache), B.meta_cache]; }, get v() { return [t('Concluir uma estação ou revisão'), B.meta_viagens]; } };
-function missoes() { if (S.mis.dia !== diaDe()) S.mis = { dia: diaDe(), q: 0, c: 0, v: 0, pago: [] }; return S.mis; }
+// A missão "l" aponta, a cada dia, a linha mais perto do fim (escolhida na primeira visita do dia).
+const MISSOES = { get q() { return [t('Responder {0} questões', B.meta_questoes), B.meta_questoes]; }, get c() { return [t('Fazer {0} cache hits', B.meta_cache), B.meta_cache]; }, get v() { return [t('Concluir uma estação ou revisão'), B.meta_viagens]; },
+  get l() { const d = DOM[missoes().alvo]; return d ? [t('Avançar uma estação na linha {0}', d.nome), 1] : null; } };
+function missoes() {
+  if (S.mis.dia !== diaDe()) S.mis = { dia: diaDe(), q: 0, c: 0, v: 0, l: 0, alvo: '', pago: [] };
+  if (!S.mis.l && !doms().some(d => d.id === S.mis.alvo)) S.mis.alvo = alvoDoDia();
+  return S.mis;
+}
 function ganhar(n) {
   const a = nivelDe(S.xp); S.xp += n; const d = nivelDe(S.xp);
   if (d > a) { const tr = TRENS.findLast(x => x.nivel > a && x.nivel <= d); Fx.aviso(t('Nível {0}', d), tr ? t('Trem liberado: {0}', t(tr.nome)) : t('Continue viajando')); }
@@ -48,7 +55,7 @@ function progresso(k, n = 1) {
   const m = missoes(); m[k] += n;
   if (m[k] >= MISSOES[k][1] && !m.pago.includes(k)) { m.pago.push(k); Fx.aviso(t('Missão cumprida'), `${MISSOES[k][0]}: +${B.missao_xp} XP`); ganhar(B.missao_xp); }
 }
-const listaMis = () => { const m = missoes(); return Object.entries(MISSOES).map(([k, [txt, n]]) => ({ k, t: txt, n, v: m[k] })); };
+const listaMis = () => { const m = missoes(); return Object.keys(MISSOES).map(k => [k, MISSOES[k]]).filter(([, x]) => x).map(([k, [txt, n]]) => ({ k, t: txt, n, v: m[k] })); };
 function estudouHoje() {
   if (S.dias.ultimo === diaDe()) return;
   S.dias = { n: sequencia() + 1, ultimo: diaDe() };
@@ -69,6 +76,12 @@ const nomeV = v => Idioma.atual === 'en' ? v.nome_en : v.nome;
 const peso = (id, v = versao().id) => +D.pesos.find(p => p.dominio === id)[v] || 0;
 const versao = v => D.versoes.find(x => x.id === (v || (S.cert === 'dev' ? S.versao : D.versoes.find(y => y.cert === S.cert).id)));
 const CERTS = [['dev', 'Developer', 'CCDV-F'], ['arq', 'Architect', 'CCAR-F']];
+// Quanto falta para concluir a linha: estações sem estrela mais a terminal, se ainda não passou.
+const falta = id => estacoes(id).filter((_, i) => !S.estrelas[`${id}-${i}`]).length + (S.term[id] ? 0 : 1);
+const comecou = id => estacoes(id).some((_, i) => S.estrelas[`${id}-${i}`]);
+// Linha da missão do dia: a começada mais perto do fim; se nenhuma, a primeira por concluir.
+function alvoDoDia() { const ls = doms().filter(d => falta(d.id)); return (ls.filter(d => comecou(d.id)).sort((a, b) => falta(a.id) - falta(b.id))[0] || ls[0])?.id || ''; }
+const nomeMed = m => [t('nenhuma'), t('bronze'), t('prata'), t('ouro')][m];
 const domin = id => { const q = doDom(id); return q.filter(x => S.cartas[x.id]?.ultima).length / q.length; };
 const pct = x => Math.round(x * 100) + '%';
 const notaDe = x => Math.round(100 + 900 * x);
@@ -131,11 +144,11 @@ function mapa() {
     ${S.cert !== 'dev' ? '' : `<select data-c="versao" aria-label="${t('Versão da prova')}">${D.versoes.filter(x => x.cert === 'dev').map(x => `<option value="${x.id}" ${x.id === S.versao ? 'selected' : ''}>${t('Prova: {0}', esc(nomeV(x)))}</option>`).join('')}</select>`}
     ${ult ? `<span class="suave num">${t('Último simulado: {0}', ult.nota)}</span>` : ''}
   </div>
-  ${Metro.html({ pronto, botao: S.prova ? t('Continuar simulado') : t('Simulado: {0} questões', v.questoes), linhas: doms().map(d => { const es = estacoes(d.id), st = es.map((_, i) => S.estrelas[`${d.id}-${i}`] || 0), p = st.findIndex((s, i) => !s && (i === 0 || st[i - 1])); return { id: d.id, nome: d.nome, cor: d.cor, peso: peso(d.id), pct: domin(d.id), est: st.map((s, i) => ({ s, livre: i === 0 || !!s || !!st[i - 1], prox: i === p })) }; }) })}
+  ${Metro.html({ pronto, botao: S.prova ? t('Continuar simulado') : t('Simulado: {0} questões', v.questoes), linhas: linhasMapa() })}
   <h2 style="margin:36px 0 12px">${t('Garagem')}</h2><div class="garagem">${TRENS.map((tr, i) => `<button class="tremb ${S.trem === i ? 'sel' : ''}" data-a="trem:${i}" aria-pressed="${S.trem === i}" ${nivel >= tr.nivel ? '' : 'disabled'}><span class="mini" style="--a:${tr.a};--b:${tr.b}"></span><b>${t(tr.nome)}</b><small>${nivel >= tr.nivel ? (S.trem === i ? t('Em uso') : t('Disponível')) : t('Nível {0}', tr.nivel)}</small></button>`).join('')}</div>
   <footer><p>${t('Toque numa janela para ver a questão.')} ${t('Cada janela da cidade é uma questão: acende quando seu último acerto vale. A espessura de cada linha é o peso do domínio. Projeto independente, sem vínculo com a Anthropic; questões autorais.')}</p>
   <div class="fila"><button class="link" data-a="som">${S.som ? t('Desligar som') : t('Ligar som')}</button><button class="link" data-a="exp">${t('Exportar progresso')}</button><button class="link" data-a="imp">${t('Importar progresso')}</button><button class="link" data-a="zerar">${t('Apagar progresso')}</button></div><p id="msg" role="status"></p></footer>`,
-  { cert: c => { if (c === S.cert) return; S.cert = c; salvar(); Som.toque(); mapa(); foco(`[data-a="cert:${c}"]`); }, lang: l => { S.idioma = l; Idioma.usar(l); salvar(); Som.toque(); mapa(); foco(`[data-a="lang:${l}"]`); }, prova: () => S.prova ? prova() : antesProva(), rev: revisao, est: k => { const [d, i] = k.split('-'); briefing(d, +i); },
+  { cert: c => { if (c === S.cert) return; S.cert = c; salvar(); Som.toque(); mapa(); foco(`[data-a="cert:${c}"]`); }, lang: l => { S.idioma = l; Idioma.usar(l); salvar(); Som.toque(); mapa(); foco(`[data-a="lang:${l}"]`); }, prova: () => S.prova ? prova() : antesProva(), rev: revisao, est: k => { const [d, i] = k.split('-'); briefing(d, +i); }, term: terminal,
     versao: el => { S.versao = el.value; salvar(); mapa(); foco('select'); }, exp: exportar, imp: importar,
     som: () => { S.som = !S.som; salvar(); mapa(); foco('[data-a=som]'); Som.toque(); }, trem: i => { S.trem = +i; salvar(); Som.poder(); mapa(); foco(`[data-a="trem:${i}"]`); },
     zerar: () => { if (confirm(t('Apagar todo o progresso deste navegador? Não dá para desfazer.'))) { S = { ...VAZIO(), idioma: S.idioma }; salvar(); mapa(); } } });
@@ -143,6 +156,19 @@ function mapa() {
   Cena.mapa(doms().map(d => ({ cor: d.cor, janelas: doDom(d.id).map(q => ({ id: q.id, on: !!S.cartas[q.id]?.ultima })) })), TRENS[S.trem], [...novas], verJanela);
   novas.clear();
   topoPag();
+}
+// Cada estação mostra um passageiro por questão ainda não dominada; a última é a terminal da linha.
+// O selo "quase lá" vai para a linha começada mais perto do fim, quando faltam até 3 paradas.
+function linhasMapa() {
+  const ls = doms().map(d => {
+    const es = estacoes(d.id), st = es.map((_, i) => S.estrelas[`${d.id}-${i}`] || 0), p = st.findIndex((s, i) => !s && (i === 0 || st[i - 1])), todas = st.every(Boolean);
+    const est = st.map((s, i) => ({ s, livre: i === 0 || !!s || !!st[i - 1], prox: i === p, p: es[i].filter(q => !S.cartas[q.id]?.ultima).length }));
+    est.push({ s: S.term[d.id] || 0, term: true, livre: todas, prox: todas && !S.term[d.id], med: nomeMed(S.term[d.id] || 0) });
+    return { id: d.id, nome: d.nome, cor: d.cor, peso: peso(d.id), pct: domin(d.id), est, falta: falta(d.id), comecou: comecou(d.id) };
+  });
+  const q = ls.filter(l => l.comecou && l.falta && l.falta <= 3).sort((a, b) => a.falta - b.falta)[0];
+  if (q) q.quase = q.falta;
+  return ls;
 }
 function exportar() {
   const a = document.createElement('a');
@@ -169,6 +195,16 @@ function briefing(dom, i) {
   <ul class="brief">${d.briefing.map(b => `<li>${inl(b)}</li>`).join('')}</ul>
   <p style="max-width:62ch">${t('Sua vida é a context window: cada questão gasta {0}k tokens e cada erro, mais {1}k. Com {2} acertos seguidos você entra em cache hit e a questão custa só {3}k.', B.custo_questao, B.custo_erro, B.streak_cache, B.custo_cache)}</p>
   <button class="cheio" data-a="ir">${t('Embarcar')}</button></div>`, { volta: mapa, ir: () => viajar(estacoes(dom)[i], { dom, est: i, cor: d.cor, titulo: t('{0}, estação {1}', d.nome, i + 1) }) });
+  foco('.cheio'); topoPag();
+}
+// Estação terminal: mini-simulado com questões de toda a linha, sem poderes. Só ela conclui a linha.
+function terminal(dom) {
+  const d = DOM[dom], n = Math.min(B.terminal_questoes, doDom(dom).length);
+  V = null; Cena.viagem(d.cor, TRENS[S.trem]);
+  tela(`<div class="pilha" style="--cor:${d.cor}"><button class="link" data-a="volta">${t('Voltar ao mapa')}</button><h2>${t('{0}: estação terminal', esc(d.nome))}</h2>
+  <p style="max-width:62ch">${t('{0} questões sorteadas de todas as estações da linha, sem /compact, grep nem advisor. Acerte {1}% para concluir a linha e acender o caminho até a 720.', n, B.terminal_corte)}</p>
+  <p style="max-width:62ch">${t('Medalhas: bronze a partir de {0}%, prata a partir de 80%, ouro com tudo certo.', B.terminal_corte)}${S.term[dom] ? ' ' + t('Sua melhor: {0}.', nomeMed(S.term[dom])) : ''}</p>
+  <button class="cheio" data-a="ir">${t('Embarcar')}</button></div>`, { volta: mapa, ir: () => viajar(misturar(doDom(dom)).slice(0, n), { dom, term: true, livre: true, cor: d.cor, titulo: t('{0}, terminal', d.nome) }) });
   foco('.cheio'); topoPag();
 }
 function revisao() {
@@ -243,25 +279,29 @@ function seguir() {
 }
 function fimViagem(estourou) {
   const cena = V;
-  const ac = V.certas / V.qs.length, passou = !estourou && ac * 100 >= B.corte_estacao;
-  let est = 0;
-  if (!V.livre && passou) { est = ac === 1 ? 3 : ac >= .8 ? 2 : 1; const k = `${V.dom}-${V.est}`; S.estrelas[k] = Math.max(S.estrelas[k] || 0, est); salvar(); }
-  if (V.livre || passou) progresso('v');
+  const ac = V.certas / V.qs.length, passou = !estourou && ac * 100 >= (V.term ? B.terminal_corte : B.corte_estacao), alvo = missoes().alvo;
+  let est = 0, med = 0, subiuL = false;
+  if (V.term && passou) { med = ac === 1 ? 3 : ac >= .8 ? 2 : 1; subiuL = med > (S.term[V.dom] || 0); S.term[V.dom] = Math.max(S.term[V.dom] || 0, med); }
+  else if (!V.livre && passou) { est = ac === 1 ? 3 : ac >= .8 ? 2 : 1; const k = `${V.dom}-${V.est}`; subiuL = est > (S.estrelas[k] || 0); S.estrelas[k] = Math.max(S.estrelas[k] || 0, est); }
+  if ((V.livre && !V.term) || passou) progresso('v');
+  if (subiuL && V.dom === alvo) progresso('l');
   salvar(); Cena.parar();
-  const titulo = V.livre ? t('Revisão concluída') : estourou ? t('Context window cheia') : passou ? t('Estação concluída') : t('Ainda não');
+  const titulo = V.term ? (passou ? t('Linha concluída') : t('Ainda não')) : V.livre ? t('Revisão concluída') : estourou ? t('Context window cheia') : passou ? t('Estação concluída') : t('Ainda não');
   const subiu = nivelDe(S.xp) > nivelDe(V.xp0), de = subiu ? 0 : V.xp0 % B.xp_nivel / B.xp_nivel;
-  const prox = !V.livre && passou && estacoes(V.dom)[V.est + 1];
+  const prox = !V.livre && passou && estacoes(V.dom)[V.est + 1], resta = V.dom ? falta(V.dom) : 0;
+  const vaiTerm = !V.livre && passou && !prox && resta === 1 && !S.term[V.dom];
+  const faltaTxt = V.dom && passou && resta ? (resta === 1 ? t('Falta 1 parada para concluir a linha.') : t('Faltam {0} paradas para concluir a linha.', resta)) : '';
   tela(`<div class="pilha" style="--cor:${V.cor}"><h2>${titulo}</h2><div class="result num">${V.certas}/${V.qs.length}</div>
-  ${est ? `<div class="estrelas" role="img" aria-label="${t('{0} de 3 estrelas', est)}">${[0, 1, 2].map(i => `<span class="${i < est ? 'on' : ''}" style="--i:${i}">★</span>`).join('')}</div>` : ''}<p>+${V.xp} XP. ${novas.size ? novas.size === 1 ? t('1 janela nova vai acender na sua cidade.') : t('{0} janelas novas vão acender na sua cidade.', novas.size) : ''} ${estourou ? t('O contexto estourou antes do fim. Use /compact antes de chegar ao limite.') : !V.livre && !passou ? t('São necessários {0}% para abrir a próxima.', B.corte_estacao) : ''}</p>
-  ${V.erros.length ? `<p>${t('Os erros já entraram na revisão: {0}.', esc([...new Set(V.erros.map(q => q.skill))].join(', ')))}</p>` : ''}
-  <div class="fila">${prox ? `<button class="cheio" data-a="prox">${t('Próxima estação')}</button>` : ''}${V.livre ? '' : `<button data-a="rep">${t('Repetir')}</button>`}<button data-a="mapa">${t('Mapa')}</button></div>
+  ${med ? `<div class="medal m${med}" role="img" aria-label="${t('Medalha {0}', nomeMed(med))}"><b>720</b><span>${nomeMed(med)}</span></div>` : ''}${est ? `<div class="estrelas" role="img" aria-label="${t('{0} de 3 estrelas', est)}">${[0, 1, 2].map(i => `<span class="${i < est ? 'on' : ''}" style="--i:${i}">★</span>`).join('')}</div>` : ''}<p>+${V.xp} XP. ${novas.size ? novas.size === 1 ? t('1 janela nova vai acender na sua cidade.') : t('{0} janelas novas vão acender na sua cidade.', novas.size) : ''} ${estourou ? t('O contexto estourou antes do fim. Use /compact antes de chegar ao limite.') : V.term && !passou ? t('São necessários {0}% para concluir a linha.', B.terminal_corte) : !V.livre && !passou ? t('São necessários {0}% para abrir a próxima.', B.corte_estacao) : ''}</p>
+  ${faltaTxt ? `<p><strong>${faltaTxt}</strong></p>` : ''}${V.erros.length ? `<p>${t('Os erros já entraram na revisão: {0}.', esc([...new Set(V.erros.map(q => q.skill))].join(', ')))}</p>` : ''}
+  <div class="fila">${vaiTerm ? `<button class="cheio" data-a="term">${t('Ir para a estação terminal')}</button>` : ''}${prox ? `<button class="cheio" data-a="prox">${t('Próxima estação')}</button>` : ''}${V.livre && !V.term ? '' : `<button data-a="rep">${t('Repetir')}</button>`}<button data-a="mapa">${t('Mapa')}</button></div>
   <div class="dia fim">${V.fogo ? Painel.fogo(sequencia(), true) : ''}${Painel.nivel(S.xp, B.xp_nivel, TRENS)}${Painel.missoes(listaMis(), B.missao_xp, V.mis0)}</div></div>`,
-  { mapa, rep: () => briefing(cena.dom, cena.est), prox: () => briefing(cena.dom, cena.est + 1) });
+  { mapa, rep: () => cena.term ? terminal(cena.dom) : briefing(cena.dom, cena.est), prox: () => briefing(cena.dom, cena.est + 1), term: () => terminal(cena.dom) });
   Fx.encher(app.querySelector('.nivel .grossa i'), de); Fx.encher(app.querySelector('.nivel .anel'), de);
   listaMis().forEach(m => Fx.encher(app.querySelector(`.mis.${m.k} i`), Math.min(1, (V.mis0.dia === S.mis.dia ? V.mis0[m.k] : 0) / m.n)));
   app.querySelectorAll('.mis.nova').forEach((el, i) => setTimeout(() => { if (V === cena) { Som.poder(); Fx.de(el.querySelector('.premio'), 30, ['#f2b705', '#6fd398', '#fff3c4']); } }, 1300 + i * 350));
   for (let i = 0; i < est; i++) setTimeout(() => { if (V === cena) { Som.estrela(i); Fx.de(app.querySelectorAll('.estrelas span')[i], 24, ['#f2b705', '#fff3c4']); } }, 350 + i * 380);
-  if (est === 3 || (V.livre && ac === 1)) setTimeout(() => { if (V === cena) { Som.festa(); Fx.festa([V.cor, '#f2b705', '#fff3c4', '#7fd1c4']); } }, 1500);
+  if (est === 3 || (V.term && passou) || (V.livre && !V.term && ac === 1)) setTimeout(() => { if (V === cena) { Som.festa(); Fx.festa([V.cor, '#f2b705', '#fff3c4', '#7fd1c4']); } }, 1500);
   foco('button'); topoPag();
 }
 

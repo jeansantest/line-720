@@ -26,6 +26,7 @@ const Painel = (() => {
   }
   const ICO = {
     q: '<path d="M4 10h40v9a5 5 0 000 10v9H4v-9a5 5 0 000-10z"/><path class="c" d="M15 18h14v4H15zm0 8h18v4H15z"/>',
+    l: '<path d="M10 4h4v40h-4zm6 2h26l-6 9 6 9H16z"/>',
     c: '<path d="M28 2L8 28h13l-4 18 23-28H26z"/>',
     v: '<path d="M10 6h28a6 6 0 016 6v20a6 6 0 01-6 6H10a6 6 0 01-6-6V12a6 6 0 016-6zm2 34h6l-5 6H7zm18 0h6l5 6h-6z"/><path class="c" d="M9 12h13v11H9zm17 0h13v11H26zM10 28h6v5h-6zm22 0h6v5h-6z"/>'
   };
