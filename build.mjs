@@ -147,6 +147,15 @@ for (const v of versoes) {
   }
 }
 for (const d of dominios) if (!pesos.some(p => p.dominio === d.id)) erros.push(`prova.md: falta peso de ${d.id}`);
+// Onde estudar: cursos da Anthropic Academy mostrados no título de cada linha.
+const [catalogo, porLinha] = tabelas(ler('content/cursos.md'));
+for (const c of catalogo) if (!/^https:\/\/anthropic\.skilljar\.com\/[\w-]+$/.test(c.url)) erros.push(`cursos.md: link fora da Anthropic Academy em ${c.curso}`);
+for (const l of porLinha) {
+  const d = dominios.find(x => x.id === l.linha);
+  if (!d) { erros.push(`cursos.md: linha inexistente "${l.linha}"`); continue; }
+  d.cursos = String(l.cursos).split(',').map(x => x.trim()).filter(Boolean).map(id => { const c = catalogo.find(x => x.curso === id); if (!c) erros.push(`cursos.md: curso inexistente "${id}" em ${l.linha}`); return c && { nome: c.nome, url: c.url }; }).filter(Boolean);
+}
+for (const d of dominios) if (!d.cursos?.length) avisos.push(`cursos.md: linha ${d.id} sem curso`);
 
 const unicas = questoes.filter(q => q.tipo === 'unica');
 const maior = unicas.filter(q => q.ops.every((o, i) => i === q.certas[0] || o.length < q.ops[q.certas[0]].length)).length;

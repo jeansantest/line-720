@@ -53,3 +53,7 @@ Cada questão existe também em `content/dominios-en/`, com o mesmo ID e **as al
 
 `- =` sozinho repete as alternativas do português (nomes técnicos). O build falha se faltar tradução ou o número de alternativas divergir.
 Texto novo na interface: `t('Texto em português {0}', valor)` no código e uma linha em `content/idiomas.md`.
+
+## Onde estudar
+
+`content/cursos.md` liga cada linha do mapa aos cursos gratuitos da Anthropic Academy (botão de livro no título da linha). A primeira tabela é o catálogo (`curso | nome | url`); a segunda, `linha | cursos`, usa os IDs do catálogo separados por vírgula. Só aceita links de `https://anthropic.skilljar.com/`. Confira o endereço no site antes de trocar um curso.

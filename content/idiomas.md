@@ -153,3 +153,6 @@ A coluna `pt` é a chave usada no código (`t('...')`). Para mudar o português,
 | {0}: estação terminal | {0}: terminal station |
 | falta 1 | 1 left |
 | faltam {0} | {0} left |
+| Onde estudar | Where to study |
+| Onde estudar: {0} | Where to study: {0} |
+| Cursos gratuitos da Anthropic Academy que cobrem esta linha. Abrem em outra aba. | Free Anthropic Academy courses that cover this line. They open in a new tab. |

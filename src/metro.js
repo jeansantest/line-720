@@ -3,6 +3,7 @@
 const Metro = (() => {
   const CADEADO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0110 0v3h1.500a1.500 1.500 0 011.500 1.500v8a1.500 1.500 0 01-1.500 1.500h-13A1.500 1.500 0 014 19.500v-8A1.500 1.500 0 015.500 10zm2.500 0h5V7a2.500 2.500 0 00-5 0z"/></svg>';
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>';
+  const LIVRO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.500A2.500 2.500 0 016.500 2H20v16H6.500a.500.500 0 000 1H20v3H6.500A2.500 2.500 0 014 19.500zM8 6v2h8V6z"/></svg>';
   const TROFEU = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v2h3v3a5 5 0 01-4.300 4.950A6 6 0 0113 16.900V19h4v2H7v-2h4v-2.100a6 6 0 01-3.700-3.950A5 5 0 013 8V5h3zm0 4H5v1a3 3 0 001 2.200zm12 0v3.200A3 3 0 0019 8V7z"/></svg>';
   // Passageiros: um por questão ainda não dominada na estação.
   const gente = n => n ? `<span class="pass" aria-hidden="true">${'<i></i>'.repeat(Math.min(n, 5))}${n > 5 ? '<b>+</b>' : ''}</span>` : '';
@@ -16,7 +17,7 @@ const Metro = (() => {
   function html(d) {
     dados = d;
     return `<section class="metro" aria-label="${t('Mapa das linhas')}"><svg class="vias" aria-hidden="true"></svg>
-    ${d.linhas.map((l, k) => `<div class="rotulo" data-k="${k}" style="--cor:${l.cor}"><b class="num">${k + 1}</b><strong>${e(l.nome)}</strong><span class="num">${t('{0}% da prova', l.peso)}</span><em class="num">${Math.round(l.pct * 100)}%</em>${quase(l.quase)}</div>
+    ${d.linhas.map((l, k) => `<div class="rotulo" data-k="${k}" style="--cor:${l.cor}"><b class="num">${k + 1}</b><strong>${e(l.nome)}</strong>${l.cursos ? `<button class="estudo" data-a="estudo:${l.id}" aria-label="${t('Onde estudar: {0}', e(l.nome))}" title="${t('Onde estudar')}">${LIVRO}</button>` : ''}<span class="num">${t('{0}% da prova', l.peso)}</span><em class="num">${Math.round(l.pct * 100)}%</em>${quase(l.quase)}</div>
     ${l.est.map((s, i) => ponto(l, k, s, i)).join('')}`).join('')}
     <div class="terminal ${d.pronto >= .999 ? 'cheio' : ''}"><div class="t720">720</div><div class="t-info"><strong>${t('Estação final')}</strong><div class="grossa ouro"><i style="width:${d.pronto * 100}%"></i><em class="num">${t('{0}% dominado', Math.round(d.pronto * 100))}</em></div></div><button class="cheio" data-a="prova">${e(d.botao)}</button></div></section>`;
   }

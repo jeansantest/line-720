@@ -110,10 +110,23 @@ const topoPag = () => scrollTo(0, 0);
 /* ---------- janela da cidade ---------- */
 // Acesa (último acerto vale): pergunta, gabarito e explicação. Apagada: só pergunta e alternativas,
 // para que olhar a cidade não entregue a resposta antes de a pessoa acertar.
-function verJanela(id) {
-  const q = Q[id], c = S.cartas[id], acesa = !!c?.ultima, d = doms().find(x => doDom(x.id).includes(q)) || DOM[q.dominio];
+function modal() {
   let dlg = document.getElementById('janela');
   if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'janela'; document.body.append(dlg); dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-fechar]')) dlg.close(); }); }
+  return dlg;
+}
+// Onde estudar: cursos gratuitos da Anthropic Academy ligados à linha em content/cursos.md.
+function ondeEstudar(id) {
+  const d = DOM[id], dlg = modal();
+  dlg.style.setProperty('--cor', d.cor);
+  dlg.innerHTML = `<div class="jan"><div class="fila entre"><small class="suave">${t('Onde estudar')}</small><button class="link" data-fechar aria-label="${t('Fechar')}">✕</button></div>
+  <h2>${esc(d.nome)}</h2><p>${t('Cursos gratuitos da Anthropic Academy que cobrem esta linha. Abrem em outra aba.')}</p>
+  <ul class="cursos">${d.cursos.map(c => `<li><a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.nome)}</a></li>`).join('')}</ul>
+  <button class="cheio" data-fechar>${t('Fechar')}</button></div>`;
+  dlg.showModal(); dlg.querySelector('.cursos a').focus({ preventScroll: true }); dlg.scrollTop = 0; Som.toque();
+}
+function verJanela(id) {
+  const q = Q[id], c = S.cartas[id], acesa = !!c?.ultima, d = doms().find(x => doDom(x.id).includes(q)) || DOM[q.dominio], dlg = modal();
   const ops = q.tipo === 'ordem'
     ? (acesa ? q.ops : misturar(q.ops)).map((o, i) => `<div class="op ${acesa ? 'certa' : ''}"><span class="k">${i + 1}</span><span>${inl(o)}</span></div>`).join('')
     : q.ops.map((o, i) => { const ok = acesa && q.certas.includes(i); return `<div class="op ${q.tipo === 'multipla' ? 'multi' : ''} ${ok ? 'certa' : ''}"><span class="k">${'ABCDE'[i]}</span><span>${inl(o)}</span>${ok ? `<span class="marca">${t('Certa')}</span>` : ''}</div>`; }).join('');
@@ -148,7 +161,7 @@ function mapa() {
   <h2 style="margin:36px 0 12px">${t('Garagem')}</h2><div class="garagem">${TRENS.map((tr, i) => `<button class="tremb ${S.trem === i ? 'sel' : ''}" data-a="trem:${i}" aria-pressed="${S.trem === i}" ${nivel >= tr.nivel ? '' : 'disabled'}><span class="mini" style="--a:${tr.a};--b:${tr.b}"></span><b>${t(tr.nome)}</b><small>${nivel >= tr.nivel ? (S.trem === i ? t('Em uso') : t('Disponível')) : t('Nível {0}', tr.nivel)}</small></button>`).join('')}</div>
   <footer><p>${t('Toque numa janela para ver a questão.')} ${t('Cada janela da cidade é uma questão: acende quando seu último acerto vale. A espessura de cada linha é o peso do domínio. Projeto independente, sem vínculo com a Anthropic; questões autorais.')}</p>
   <div class="fila"><button class="link" data-a="som">${S.som ? t('Desligar som') : t('Ligar som')}</button><button class="link" data-a="exp">${t('Exportar progresso')}</button><button class="link" data-a="imp">${t('Importar progresso')}</button><button class="link" data-a="zerar">${t('Apagar progresso')}</button></div><p id="msg" role="status"></p></footer>`,
-  { cert: c => { if (c === S.cert) return; S.cert = c; salvar(); Som.toque(); mapa(); foco(`[data-a="cert:${c}"]`); }, lang: l => { S.idioma = l; Idioma.usar(l); salvar(); Som.toque(); mapa(); foco(`[data-a="lang:${l}"]`); }, prova: () => S.prova ? prova() : antesProva(), rev: revisao, est: k => { const [d, i] = k.split('-'); briefing(d, +i); }, term: terminal,
+  { cert: c => { if (c === S.cert) return; S.cert = c; salvar(); Som.toque(); mapa(); foco(`[data-a="cert:${c}"]`); }, lang: l => { S.idioma = l; Idioma.usar(l); salvar(); Som.toque(); mapa(); foco(`[data-a="lang:${l}"]`); }, prova: () => S.prova ? prova() : antesProva(), rev: revisao, est: k => { const [d, i] = k.split('-'); briefing(d, +i); }, term: terminal, estudo: ondeEstudar,
     versao: el => { S.versao = el.value; salvar(); mapa(); foco('select'); }, exp: exportar, imp: importar,
     som: () => { S.som = !S.som; salvar(); mapa(); foco('[data-a=som]'); Som.toque(); }, trem: i => { S.trem = +i; salvar(); Som.poder(); mapa(); foco(`[data-a="trem:${i}"]`); },
     zerar: () => { if (confirm(t('Apagar todo o progresso deste navegador? Não dá para desfazer.'))) { S = { ...VAZIO(), idioma: S.idioma }; salvar(); mapa(); } } });
@@ -164,7 +177,7 @@ function linhasMapa() {
     const es = estacoes(d.id), st = es.map((_, i) => S.estrelas[`${d.id}-${i}`] || 0), p = st.findIndex((s, i) => !s && (i === 0 || st[i - 1])), todas = st.every(Boolean);
     const est = st.map((s, i) => ({ s, livre: i === 0 || !!s || !!st[i - 1], prox: i === p, p: es[i].filter(q => !S.cartas[q.id]?.ultima).length }));
     est.push({ s: S.term[d.id] || 0, term: true, livre: todas, prox: todas && !S.term[d.id], med: nomeMed(S.term[d.id] || 0) });
-    return { id: d.id, nome: d.nome, cor: d.cor, peso: peso(d.id), pct: domin(d.id), est, falta: falta(d.id), comecou: comecou(d.id) };
+    return { id: d.id, nome: d.nome, cor: d.cor, peso: peso(d.id), pct: domin(d.id), est, cursos: !!d.cursos?.length, falta: falta(d.id), comecou: comecou(d.id) };
   });
   const q = ls.filter(l => l.comecou && l.falta && l.falta <= 3).sort((a, b) => a.falta - b.falta)[0];
   if (q) q.quase = q.falta;
