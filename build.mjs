@@ -147,6 +147,23 @@ for (const v of versoes) {
   }
 }
 for (const d of dominios) if (!pesos.some(p => p.dominio === d.id)) erros.push(`prova.md: falta peso de ${d.id}`);
+// Guia da prova: cada questão da Architect (própria, do simulado ou reaproveitada por "usa:") ganha o item do guia (q.ts).
+const guia = [];
+{
+  const [itens, porSkill, porQuestao] = tabelas(ler('content/architect/guia.md'));
+  for (const i of itens) { i.ts = String(i.ts); if (!dominios.some(d => d.id === i.linha && d.cert === 'arq')) erros.push(`guia.md: linha inexistente em ${i.ts}`); guia.push({ ts: i.ts, linha: i.linha, titulo: i.titulo, title: i.title }); }
+  const existe = ts => guia.some(i => i.ts === ts);
+  const sk = Object.fromEntries(porSkill.map(l => [l.skill, String(l.ts)]));
+  for (const l of [...porSkill, ...porQuestao]) if (!existe(String(l.ts))) erros.push(`guia.md: item ${l.ts} não existe`);
+  const arq = new Set(dominios.filter(d => d.cert === 'arq').map(d => d.id));
+  for (const q of questoes) if (arq.has(q.dominio)) { if (sk[q.skill]) q.ts = sk[q.skill]; else erros.push(`${q.id}: skill "${q.skill}" sem item em architect/guia.md`); }
+  for (const d of dominios.filter(d => d.cert === 'arq')) for (const id of d.usa) {
+    const l = porQuestao.find(x => x.questao === id), q = questoes.find(x => x.id === id);
+    if (!l) erros.push(`guia.md: falta o item da reaproveitada ${id}`); else if (q) q.ts = String(l.ts);
+  }
+  for (const i of guia) { const n = questoes.filter(q => q.ts === i.ts && !q.sim).length; if (n < 3) avisos.push(`guia.md: item ${i.ts} tem só ${n} questões de estação`); }
+}
+
 // Onde estudar: cursos da Anthropic Academy mostrados no título de cada linha.
 const [catalogo, porLinha] = tabelas(ler('content/cursos.md'));
 for (const c of catalogo) if (!/^https:\/\/anthropic\.skilljar\.com\/[\w-]+$/.test(c.url)) erros.push(`cursos.md: link fora da Anthropic Academy em ${c.curso}`);
@@ -164,7 +181,7 @@ if (pct > 45) avisos.push(`a correta é a mais longa em ${pct}% das questões ú
 
 if (erros.length) { console.error('ERROS:\n- ' + erros.join('\n- ')); process.exit(1); }
 
-const dados = JSON.stringify({ dominios, questoes, versoes, pesos, bal, en, cenarios }).replace(/</g, '\\u003c');
+const dados = JSON.stringify({ dominios, questoes, versoes, pesos, bal, en, cenarios, guia }).replace(/</g, '\\u003c');
 const html = ler('src/modelo.html')
   .replace('/*ESTILO*/', () => ler('src/estilo.css'))
   .replace('/*DADOS*/', () => dados)

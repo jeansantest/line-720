@@ -116,3 +116,37 @@ Claude must rename the constant `LIMIT_MB` to `LIMIT_MIB` in the three places it
 - Make three Edits, widening each excerpt with the neighboring lines
 
 > When every occurrence must change, `replace_all` is Edit's own feature. Rewriting the whole file risks losing content; `sed` bypasses the tool and its review; three Edits work but take more effort and more chances to err. If only one occurrence should change, then widen the excerpt.
+
+## tooling-11
+
+A payments MCP tool returns `isError: true` with the text "Operation failed" for everything: timeout, invalid card, policy limit. The agent sometimes retries endlessly and sometimes gives up early. Which changes help? (Choose 2)
+
+- Include an error category: transient, validation, permission or business rule
+- Replace `isError` with a success response that carries the error text in the body
+- State whether a retry makes sense and, for business rules, a reason for the customer
+- Retry inside the tool itself until it works, so the agent never sees a failure
+- End the agent session whenever the tool returns any kind of error
+
+> Category and "retryable" let the agent decide: retry the timeout, fix the input, explain the refusal. A fake success hides the failure; endless retries stall on a permanent error; ending the session wastes what could be solved.
+
+## tooling-12
+
+The exchange tool refuses a request past the 30-day window and returns `{"isError": true, "errorCategory": "business", "isRetryable": false}`. The agent tells the customer "internal error, try again later". What is missing?
+
+- Mark the error as transient, so the agent suggests trying again later
+- A readable description of the reason in the error, which the agent can pass on
+- Remove `isError` and return only the message, which sounds friendlier to customers
+- Make the tool escalate every business-rule error to a human as it appears
+
+> Category and "not retryable" tell the agent that insisting is useless, but without the reason it does not know what to explain. Marking it transient misleads; dropping `isError` hides the failure; escalating every business rule overloads the team.
+
+## tooling-13
+
+The function `sendPix` is re-exported by `payments/index.ts` under the name `pay`. A Grep for `sendPix` finds only two calls, but the logs show many more. How do you find them all?
+
+- Open every file in `src/` with Read, which shows each call
+- Check the index for the names it is exported under and Grep for each one
+- Use Glob with `**/*pix*` to find the files that call the function
+- Repeat the Grep for `sendPix` ignoring upper and lower case
+
+> Callers that import through the module use the re-exported name. Listing the exported names and searching for each covers the aliases. Reading everything is expensive; Glob finds files by name, not calls; ignoring case does not find a different name.

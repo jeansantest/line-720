@@ -61,3 +61,10 @@ Tudo recompensa aprendizado: nenhuma mecânica pune nem dá prêmio por acaso.
 - **Estação terminal:** a última parada de cada linha (troféu) libera quando todas as estações têm estrela. Mini-simulado de `terminal_questoes` questões sorteadas da linha inteira, sem /compact, grep nem advisor e sem custo de tokens. Com `terminal_corte`% a linha conclui e acende até a 720. Medalha: bronze (corte), prata (80%), ouro (100%). Guardada em `S.term[dominio]`, separada das estrelas, para continuar valendo quando a linha ganhar estações.
 - **Quase lá:** a linha começada mais perto do fim ganha um selo quando faltam de 1 a 3 paradas (terminal conta). O resultado da estação diz quantas paradas faltam e, na última, leva direto à terminal.
 - **Missão da linha:** 4ª missão diária, "avançar uma estação na linha X". A linha é escolhida na primeira visita do dia (a começada mais perto do fim; senão a primeira por concluir) e só muda se o jogador trocar de prova antes de avançar. Conta quando uma estação ganha estrela nova ou mais estrelas, ou a terminal sobe de medalha.
+
+## Guia da prova (v1.8)
+- Só na Architect. Abaixo do mapa, os 30 itens do guia oficial agrupados por linha, cada um com o seu domínio (questões cujo último acerto vale ÷ questões do item).
+- "Treinar" abre até `treino_questoes` questões daquele item, primeiro as não dominadas. Sem custo de tokens e sem poderes, como a revisão. XP normal por acerto; conta para a missão de estação ou revisão.
+- Questões do simulado só entram no item depois de vistas, para o treino não gastar cenários inéditos.
+- Um destaque no topo aponta o item mais fraco ("Comece por" enquanto não há progresso).
+- O item de cada questão vem de `content/architect/guia.md` (ver COMO-EDITAR).

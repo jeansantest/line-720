@@ -39,3 +39,9 @@ Revisor independente respondeu às cegas (em inglês): 168/168, nenhum gabarito 
 - Reteste às cegas, com enunciado: 124/124, sem gabarito errado. Ambíguas corrigidas: ccfg-509 (`argument-hint` orienta, não bloqueia) e ctx-14 (objetivo explícito).
 - Reteste só com alternativas: 121/124 (98%). O modelo reconhece a "boa prática" mesmo sem enunciado; o mesmo aconteceu com o PDF de referência do Developer (94%). Esse teste mede o conhecimento de um modelo de ponta, não a dificuldade para quem estuda.
 - Estimativa do revisor: candidato bem preparado ~90%; não especialista esperto em provas ~70% (estações e simulado). Cerca de 10 questões do simulado ainda usam o mesmo mecanismo de uma estação (ex.: orch-502/orch-08, ccfg-505/ccfg-03), em situações diferentes.
+
+# Conferência com o guia v1.1 – 06/12/2026
+- Comparadas as 182 questões da Architect (estações, simulado e reaproveitadas) com os 30 itens do guia e os subitens de cada um. Todos os itens tinham questões; a maior parte dos subitens também.
+- Lacunas fechadas com 10 questões novas de estação: orch-14 e orch-15 (tool de subagent e `description` da AgentDefinition), tooling-11 e tooling-12 (erro com categoria, "pode repetir" e motivo legível), output-14 e output-15 (thinking ou autorrevisão não substituem uma instância independente), ctx-17 e ctx-18 (formato por tipo de conteúdo; estabelecido versus contestado), tooling-13 (achar chamadas por nome reexportado) e ccfg-13 (`*` versus `**` em `paths`).
+- Fato volátil conferido em code.claude.com/docs/en/agent-sdk/subagents: a tool de subagent aparece como `Agent` nos blocos `tool_use` (era `Task` antes do Claude Code v2.1.63) e ainda como `Task` na lista do `system:init`. A orch-14 cita os dois nomes e testa o princípio.
+- Ainda sem revisão às cegas por outro modelo.

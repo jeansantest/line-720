@@ -158,10 +158,10 @@ function mapa() {
     ${ult ? `<span class="suave num">${t('Último simulado: {0}', ult.nota)}</span>` : ''}
   </div>
   ${Metro.html({ pronto, botao: S.prova ? t('Continuar simulado') : t('Simulado: {0} questões', v.questoes), linhas: linhasMapa() })}
-  <h2 style="margin:36px 0 12px">${t('Garagem')}</h2><div class="garagem">${TRENS.map((tr, i) => `<button class="tremb ${S.trem === i ? 'sel' : ''}" data-a="trem:${i}" aria-pressed="${S.trem === i}" ${nivel >= tr.nivel ? '' : 'disabled'}><span class="mini" style="--a:${tr.a};--b:${tr.b}"></span><b>${t(tr.nome)}</b><small>${nivel >= tr.nivel ? (S.trem === i ? t('Em uso') : t('Disponível')) : t('Nível {0}', tr.nivel)}</small></button>`).join('')}</div>
+  ${guiaHtml()}<h2 style="margin:36px 0 12px">${t('Garagem')}</h2><div class="garagem">${TRENS.map((tr, i) => `<button class="tremb ${S.trem === i ? 'sel' : ''}" data-a="trem:${i}" aria-pressed="${S.trem === i}" ${nivel >= tr.nivel ? '' : 'disabled'}><span class="mini" style="--a:${tr.a};--b:${tr.b}"></span><b>${t(tr.nome)}</b><small>${nivel >= tr.nivel ? (S.trem === i ? t('Em uso') : t('Disponível')) : t('Nível {0}', tr.nivel)}</small></button>`).join('')}</div>
   <footer><p>${t('Toque numa janela para ver a questão.')} ${t('Cada janela da cidade é uma questão: acende quando seu último acerto vale. A espessura de cada linha é o peso do domínio. Projeto independente, sem vínculo com a Anthropic; questões autorais.')}</p>
   <div class="fila"><button class="link" data-a="som">${S.som ? t('Desligar som') : t('Ligar som')}</button><button class="link" data-a="exp">${t('Exportar progresso')}</button><button class="link" data-a="imp">${t('Importar progresso')}</button><button class="link" data-a="zerar">${t('Apagar progresso')}</button></div><p id="msg" role="status"></p></footer>`,
-  { cert: c => { if (c === S.cert) return; S.cert = c; salvar(); Som.toque(); mapa(); foco(`[data-a="cert:${c}"]`); }, lang: l => { S.idioma = l; Idioma.usar(l); salvar(); Som.toque(); mapa(); foco(`[data-a="lang:${l}"]`); }, prova: () => S.prova ? prova() : antesProva(), rev: revisao, est: k => { const [d, i] = k.split('-'); briefing(d, +i); }, term: terminal, estudo: ondeEstudar,
+  { cert: c => { if (c === S.cert) return; S.cert = c; salvar(); Som.toque(); mapa(); foco(`[data-a="cert:${c}"]`); }, lang: l => { S.idioma = l; Idioma.usar(l); salvar(); Som.toque(); mapa(); foco(`[data-a="lang:${l}"]`); }, prova: () => S.prova ? prova() : antesProva(), rev: revisao, est: k => { const [d, i] = k.split('-'); briefing(d, +i); }, term: terminal, estudo: ondeEstudar, treino: treinar,
     versao: el => { S.versao = el.value; salvar(); mapa(); foco('select'); }, exp: exportar, imp: importar,
     som: () => { S.som = !S.som; salvar(); mapa(); foco('[data-a=som]'); Som.toque(); }, trem: i => { S.trem = +i; salvar(); Som.poder(); mapa(); foco(`[data-a="trem:${i}"]`); },
     zerar: () => { if (confirm(t('Apagar todo o progresso deste navegador? Não dá para desfazer.'))) { S = { ...VAZIO(), idioma: S.idioma }; salvar(); mapa(); } } });
@@ -198,6 +198,24 @@ function importar() {
     document.getElementById('msg').textContent = n ? t('Progresso importado.') : t('Arquivo inválido: escolha um JSON exportado por este jogo.');
   };
   i.click();
+}
+
+/* ---------- guia da prova ---------- */
+// Cada questão da Architect tem o item do guia (q.ts). Questão do simulado só conta depois de vista,
+// para o treino não gastar cenários inéditos.
+const doGuia = ts => D.questoes.filter(q => q.ts === ts && (!q.sim || S.cartas[q.id]));
+const domTs = ts => { const q = doGuia(ts); return q.length ? q.filter(x => S.cartas[x.id]?.ultima).length / q.length : 0; };
+const nomeTs = i => Idioma.atual === 'en' ? i.title : i.titulo;
+function guiaHtml() {
+  if (S.cert !== 'arq' || !D.guia.length) return '';
+  const itens = D.guia.map(i => ({ ts: i.ts, linha: i.linha, cor: DOM[i.linha].cor, nome: nomeTs(i), pct: domTs(i.ts) }));
+  const foco = [...itens].sort((a, b) => a.pct - b.pct)[0];
+  return Painel.guia(doms().map(d => ({ nome: d.nome, cor: d.cor, itens: itens.filter(i => i.linha === d.id) })), foco.pct < 1 ? { ...foco, algum: itens.some(i => i.pct) } : null);
+}
+// Treino de um item: primeiro as questões ainda não dominadas, sem custo de tokens (como a revisão).
+function treinar(ts) {
+  const i = D.guia.find(x => x.ts === ts), qs = doGuia(ts), dom = q => S.cartas[q.id]?.ultima;
+  viajar([...misturar(qs.filter(q => !dom(q))), ...misturar(qs.filter(dom))].slice(0, B.treino_questoes), { titulo: t('Treino {0}: {1}', ts, nomeTs(i)), cor: DOM[i.linha].cor, livre: true, treino: ts });
 }
 
 /* ---------- viagem (estação / revisão) ---------- */
@@ -299,17 +317,17 @@ function fimViagem(estourou) {
   if ((V.livre && !V.term) || passou) progresso('v');
   if (subiuL && V.dom === alvo) progresso('l');
   salvar(); Cena.parar();
-  const titulo = V.term ? (passou ? t('Linha concluída') : t('Ainda não')) : V.livre ? t('Revisão concluída') : estourou ? t('Context window cheia') : passou ? t('Estação concluída') : t('Ainda não');
+  const titulo = V.term ? (passou ? t('Linha concluída') : t('Ainda não')) : V.treino ? t('Treino concluído') : V.livre ? t('Revisão concluída') : estourou ? t('Context window cheia') : passou ? t('Estação concluída') : t('Ainda não');
   const subiu = nivelDe(S.xp) > nivelDe(V.xp0), de = subiu ? 0 : V.xp0 % B.xp_nivel / B.xp_nivel;
   const prox = !V.livre && passou && estacoes(V.dom)[V.est + 1], resta = V.dom ? falta(V.dom) : 0;
   const vaiTerm = !V.livre && passou && !prox && resta === 1 && !S.term[V.dom];
   const faltaTxt = V.dom && passou && resta ? (resta === 1 ? t('Falta 1 parada para concluir a linha.') : t('Faltam {0} paradas para concluir a linha.', resta)) : '';
   tela(`<div class="pilha" style="--cor:${V.cor}"><h2>${titulo}</h2><div class="result num">${V.certas}/${V.qs.length}</div>
   ${med ? `<div class="medal m${med}" role="img" aria-label="${t('Medalha {0}', nomeMed(med))}"><b>720</b><span>${nomeMed(med)}</span></div>` : ''}${est ? `<div class="estrelas" role="img" aria-label="${t('{0} de 3 estrelas', est)}">${[0, 1, 2].map(i => `<span class="${i < est ? 'on' : ''}" style="--i:${i}">★</span>`).join('')}</div>` : ''}<p>+${V.xp} XP. ${novas.size ? novas.size === 1 ? t('1 janela nova vai acender na sua cidade.') : t('{0} janelas novas vão acender na sua cidade.', novas.size) : ''} ${estourou ? t('O contexto estourou antes do fim. Use /compact antes de chegar ao limite.') : V.term && !passou ? t('São necessários {0}% para concluir a linha.', B.terminal_corte) : !V.livre && !passou ? t('São necessários {0}% para abrir a próxima.', B.corte_estacao) : ''}</p>
-  ${faltaTxt ? `<p><strong>${faltaTxt}</strong></p>` : ''}${V.erros.length ? `<p>${t('Os erros já entraram na revisão: {0}.', esc([...new Set(V.erros.map(q => q.skill))].join(', ')))}</p>` : ''}
-  <div class="fila">${vaiTerm ? `<button class="cheio" data-a="term">${t('Ir para a estação terminal')}</button>` : ''}${prox ? `<button class="cheio" data-a="prox">${t('Próxima estação')}</button>` : ''}${V.livre && !V.term ? '' : `<button data-a="rep">${t('Repetir')}</button>`}<button data-a="mapa">${t('Mapa')}</button></div>
+  ${faltaTxt ? `<p><strong>${faltaTxt}</strong></p>` : ''}${V.treino ? `<p><strong>${t('{0}: {1} dominado', esc(nomeTs(D.guia.find(x => x.ts === V.treino))), pct(domTs(V.treino)))}</strong></p>` : ''}${V.erros.length ? `<p>${t('Os erros já entraram na revisão: {0}.', esc([...new Set(V.erros.map(q => q.skill))].join(', ')))}</p>` : ''}
+  <div class="fila">${vaiTerm ? `<button class="cheio" data-a="term">${t('Ir para a estação terminal')}</button>` : ''}${prox ? `<button class="cheio" data-a="prox">${t('Próxima estação')}</button>` : ''}${V.livre && !V.term && !V.treino ? '' : `<button data-a="rep">${t('Repetir')}</button>`}<button data-a="mapa">${t('Mapa')}</button></div>
   <div class="dia fim">${V.fogo ? Painel.fogo(sequencia(), true) : ''}${Painel.nivel(S.xp, B.xp_nivel, TRENS)}${Painel.missoes(listaMis(), B.missao_xp, V.mis0)}</div></div>`,
-  { mapa, rep: () => cena.term ? terminal(cena.dom) : briefing(cena.dom, cena.est), prox: () => briefing(cena.dom, cena.est + 1), term: () => terminal(cena.dom) });
+  { mapa, rep: () => cena.term ? terminal(cena.dom) : cena.treino ? treinar(cena.treino) : briefing(cena.dom, cena.est), prox: () => briefing(cena.dom, cena.est + 1), term: () => terminal(cena.dom) });
   Fx.encher(app.querySelector('.nivel .grossa i'), de); Fx.encher(app.querySelector('.nivel .anel'), de);
   listaMis().forEach(m => Fx.encher(app.querySelector(`.mis.${m.k} i`), Math.min(1, (V.mis0.dia === S.mis.dia ? V.mis0[m.k] : 0) / m.n)));
   app.querySelectorAll('.mis.nova').forEach((el, i) => setTimeout(() => { if (V === cena) { Som.poder(); Fx.de(el.querySelector('.premio'), 30, ['#f2b705', '#6fd398', '#fff3c4']); } }, 1300 + i * 350));

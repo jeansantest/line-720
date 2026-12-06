@@ -221,3 +221,29 @@ Na etapa de resumo, as afirmações perdem o vínculo com as fontes, e o relató
 - [x] Pares afirmação-fonte (URL, documento, trecho), preservados na síntese
 
 > O mapeamento afirmação-fonte estruturado sobrevive às etapas. Uma lista solta não diz qual fonte apoia o quê; buscar de novo duplica o trabalho.
+
+## ctx-17
+tipo: unica
+skill: Provenance and Uncertainty
+
+Um agent de pesquisa junta a receita trimestral de cinco empresas, as notícias da semana e achados técnicos. A síntese escreve tudo em parágrafos corridos, e os leitores não conseguem comparar os números. O que pedir?
+
+- [x] Formato por tipo: números em tabela, notícia em prosa, achado em lista
+- [ ] Tudo em tabela, o formato mais fácil de comparar para qualquer conteúdo
+- [ ] Tudo em lista com marcadores, para que cada fato fique numa linha só
+- [ ] Parágrafos mais curtos, com os números em negrito para chamar atenção
+
+> Cada tipo de conteúdo tem o formato que o serve. Notícia em tabela perde o contexto; tudo em lista quebra a narrativa; negrito não resolve a comparação.
+
+## ctx-18
+tipo: unica
+skill: Provenance and Uncertainty
+
+Num relatório, metade das conclusões tem várias fontes concordando; a outra metade se apoia num estudo só ou em fontes que divergem. Hoje tudo aparece com o mesmo peso. Como estruturar?
+
+- [ ] Remover as conclusões de fonte única, para o relatório ficar mais confiável
+- [x] Seções separadas para o estabelecido e o contestado, com as fontes de cada
+- [ ] Uma nota de confiança de 0 a 10 em cada conclusão, dada pela própria síntese
+- [ ] Apresentar só o consenso e mandar as fontes divergentes para um anexo
+
+> Separar o estabelecido do contestado, mantendo como cada fonte caracteriza o achado, deixa o leitor pesar cada coisa. Remover perde informação; nota sem critério parece precisa e não é; o anexo esconde a divergência.

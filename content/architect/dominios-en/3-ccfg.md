@@ -139,3 +139,14 @@ The same job generates code and then reviews its own code in the same session. T
 - Turn on more reasoning effort in the same review session
 
 > Whoever generated tends not to question their own decisions; an independent instance reviews better. More rigor or effort in the same session keeps the bias.
+
+## ccfg-13
+
+The rule `.claude/rules/api.md` has `paths: ["src/api/*.ts"]`. It applies when editing `src/api/users.ts`, but not when editing `src/api/v2/orders.ts`. Why?
+
+- `*` does not cross folders; to include subfolders the pattern needs `**`
+- Path-specific rules only apply to files sitting at the project root
+- Each subfolder needs its own `CLAUDE.md` to inherit the rule
+- The `paths` field accepts only one level; going deeper requires a Skill
+
+> In a glob, `*` matches names inside one folder and `**` crosses subfolders: `src/api/**/*.ts` covers both. Rules apply in any folder; they do not depend on `CLAUDE.md` or a Skill.

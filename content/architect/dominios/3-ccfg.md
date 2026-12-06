@@ -168,3 +168,16 @@ O mesmo job gera código e depois revisa o próprio código na mesma sessão. A 
 - [ ] Ativar mais esforço de raciocínio na mesma sessão de revisão
 
 > Quem gerou tende a não questionar as próprias decisões; uma instância independente revisa melhor. Pedir mais rigor ou esforço na mesma sessão mantém o viés.
+
+## ccfg-13
+tipo: unica
+skill: Path-Specific Rules
+
+A regra `.claude/rules/api.md` tem `paths: ["src/api/*.ts"]`. Ela vale ao editar `src/api/users.ts`, mas não ao editar `src/api/v2/orders.ts`. Por quê?
+
+- [x] `*` não atravessa pastas; para incluir subpastas o padrão precisa de `**`
+- [ ] Regras por caminho só valem para arquivos que ficam na raiz do projeto
+- [ ] Cada subpasta precisa de um `CLAUDE.md` próprio para herdar a regra
+- [ ] O campo `paths` aceita só um nível; para mais, é preciso uma Skill
+
+> Em glob, `*` casa nomes dentro de uma pasta e `**` atravessa subpastas: `src/api/**/*.ts` cobre as duas. Regras valem em qualquer pasta; não dependem de `CLAUDE.md` nem de Skill.

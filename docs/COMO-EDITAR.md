@@ -57,3 +57,7 @@ Texto novo na interface: `t('Texto em português {0}', valor)` no código e uma 
 ## Onde estudar
 
 `content/cursos.md` liga cada linha do mapa aos cursos gratuitos da Anthropic Academy (botão de livro no título da linha). A primeira tabela é o catálogo (`curso | nome | url`); a segunda, `linha | cursos`, usa os IDs do catálogo separados por vírgula. Só aceita links de `https://anthropic.skilljar.com/`. Confira o endereço no site antes de trocar um curso.
+
+## Guia da prova (Architect)
+
+`content/architect/guia.md` tem três tabelas: os 30 itens do guia (`ts | linha | titulo | title`), a ligação de cada `skill:` usado nas questões da Architect a um item (`skill | ts`) e o item de cada questão reaproveitada por `usa:` (`questao | ts`). Questão nova da Architect com um skill que não está na tabela, ou reaproveitada sem item, faz o build falhar. O build avisa quando um item tem menos de 3 questões de estação.

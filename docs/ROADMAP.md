@@ -5,12 +5,14 @@
 - [x] v1.4: 280 questões e mapa em serpentina
 - [x] v1.5: banco do simulado, 70 cenários longos
 - [ ] Segundo simulado inédito (mais 70 cenários)
-- [ ] Conferir com o guia oficial v1.1
+- [x] Conferir com o guia oficial v1.1 (item por item, 06/12/2026)
 - [ ] Mais questões por skill; revisão por quem já fez a prova
 - [ ] Laboratório: depurar request/trace interativo
 - [x] v1.3: português/inglês e mapa de metrô ilustrado
 - [ ] Revisão das traduções por outra pessoa
 - [x] v1.6: Architect (CCAR-F): 5 linhas, 122 questões (64 novas + 58 reaproveitadas) e simulado com 6 cenários
 - [x] Architect: simulado reescrito e distratores endurecidos (revisão 4)
+- [x] v1.8: guia da prova (30 itens do guia com domínio e treino por item) e 10 questões para lacunas
 - [ ] Architect: segundo simulado e revisão por quem já fez a prova
+- [ ] Revisão às cegas das 10 questões de 06/12 (orch-14, orch-15, tooling-11 a 13, ccfg-13, output-14, output-15, ctx-17, ctx-18)
 - [ ] Outras certificações (Associate)

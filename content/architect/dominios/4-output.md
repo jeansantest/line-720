@@ -181,3 +181,29 @@ Uma revisão acha muitos itens, mas os humanos só têm tempo para 20% deles. O 
 - [ ] Uma ordenação dos achados pelo tamanho do arquivo em que cada um aparece
 
 > Uma passada separada, com confiança calibrada contra achados já revisados, permite encaminhar a atenção. É diferente de pedir ao gerador a própria confiança, que vem sem calibração. Cortar pela ordem ou pelo tamanho é arbitrário; pedir menos achados descarta ao acaso.
+
+## output-14
+tipo: unica
+skill: Multi-Pass Review
+
+Um agent gera uma migração de banco e, na mesma sessão, recebe "revise com cuidado o seu código". Ele aprova tudo. Ligar o thinking com effort alto não mudou o resultado. O que tende a funcionar?
+
+- [ ] Repetir o pedido de revisão três vezes na mesma sessão, com ênfase crescente
+- [ ] Pedir ao agent que liste os próprios erros antes de afirmar que está correto
+- [x] Uma instância nova, sem o raciocínio da geração, revisando só o código
+- [ ] Subir ainda mais o effort, até que o thinking encontre os problemas sozinho
+
+> Quem gerou carrega as mesmas premissas e tende a confirmá-las, pense o quanto pensar. Uma instância sem esse contexto vê o código como ele é. Insistir na mesma sessão herda o viés.
+
+## output-15
+tipo: unica
+skill: Multi-Pass Review
+
+Mesmo modelo, mesma configuração. Qual montagem de revisão tende a pegar mais problemas sutis num módulo recém-gerado?
+
+- [ ] A mesma sessão, com a instrução de revisar como se fosse outra pessoa
+- [ ] A mesma sessão, com extended thinking ligado e effort alto na revisão
+- [x] Uma sessão nova com o código e a especificação, sem a conversa da geração
+- [ ] Uma sessão nova que recebe toda a conversa da geração, para ter contexto
+
+> Independência vem de não herdar o raciocínio. Fingir ser outro ou pensar mais na mesma sessão não apaga as premissas; passar a conversa da geração para a sessão nova traz o viés de volta.

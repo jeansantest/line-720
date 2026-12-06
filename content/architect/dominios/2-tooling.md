@@ -141,3 +141,43 @@ O Claude precisa renomear a constante `LIMITE_MB` para `LIMITE_MIB` nas três ve
 - [ ] Fazer três Edits, ampliando cada trecho com as linhas vizinhas
 
 > Quando todas as ocorrências devem mudar, `replace_all` é o recurso do próprio Edit. Regravar o arquivo inteiro arrisca perder conteúdo; `sed` contorna a tool e sua revisão; três Edits funcionam, mas dão mais trabalho e mais chance de erro. Se só uma ocorrência deve mudar, aí sim amplie o trecho.
+
+## tooling-11
+tipo: multipla
+skill: Structured Tool Errors
+
+Uma tool MCP de pagamentos devolve `isError: true` com o texto "Operation failed" para tudo: timeout, cartão inválido, limite da política. O agent ora repete sem parar, ora desiste cedo. Quais mudanças ajudam? (Escolha 2)
+
+- [x] Incluir no erro uma categoria: transitório, validação, permissão ou regra de negócio
+- [ ] Trocar `isError` por uma resposta de sucesso que traga o texto do erro no corpo
+- [x] Dizer no erro se vale repetir e, na regra de negócio, um motivo para o cliente
+- [ ] Repetir dentro da própria tool até dar certo, para o agent nunca ver uma falha
+- [ ] Encerrar a sessão do agent sempre que a tool devolver qualquer tipo de erro
+
+> Categoria e "pode repetir" deixam o agent decidir: repetir o timeout, corrigir a entrada, explicar a recusa. Sucesso falso esconde a falha; repetir sem fim trava no erro permanente; encerrar desperdiça o que dava para resolver.
+
+## tooling-12
+tipo: unica
+skill: Structured Tool Errors
+
+A tool de troca recusa um pedido fora do prazo de 30 dias e devolve `{"isError": true, "errorCategory": "business", "isRetryable": false}`. O agent diz ao cliente "erro interno, tente mais tarde". O que falta?
+
+- [ ] Marcar o erro como transitório, para o agent sugerir uma nova tentativa depois
+- [x] Uma descrição legível do motivo no erro, que o agent possa repassar ao cliente
+- [ ] Remover o `isError` e devolver só a mensagem, que soa mais amigável ao cliente
+- [ ] Fazer a tool escalar para um humano todo erro de regra de negócio que aparecer
+
+> Categoria e "não repetir" dizem ao agent que insistir não adianta, mas sem o motivo ele não sabe o que explicar. Marcar como transitório engana; tirar o `isError` esconde a falha; escalar toda regra de negócio sobrecarrega o time.
+
+## tooling-13
+tipo: unica
+skill: Built-in Tools
+
+A função `enviarPix` é reexportada por `pagamentos/index.ts` com o nome `pagar`. Um Grep por `enviarPix` acha só duas chamadas, mas os logs mostram muitas mais. Como achar todas?
+
+- [ ] Abrir com Read todos os arquivos de `src/`, que mostram cada chamada
+- [x] Ver no índice os nomes com que ela é exportada e fazer Grep por cada um
+- [ ] Usar Glob com `**/*pix*` para achar os arquivos que chamam a função
+- [ ] Repetir o Grep por `enviarPix` sem diferenciar maiúsculas e minúsculas
+
+> Quem importa pelo módulo usa o nome reexportado. Listar os nomes exportados e buscar cada um cobre os apelidos. Ler tudo é caro; Glob acha arquivos pelo nome, não chamadas; ignorar maiúsculas não acha outro nome.

@@ -38,5 +38,15 @@ const Painel = (() => {
     }).join('')}</section>`;
   }
   const mini = (n, jogou, xp, porNivel) => `<span class="mini-status"><span class="ms-fogo" aria-label="${t('{0} dias seguidos', n)}">${chama(jogou, n)}<b class="num">${n}</b></span>${medalha(Math.floor(xp / porNivel) + 1, xp % porNivel / porNivel, 'peq')}</span>`;
-  return { chama, semana, fogo, nivel, missoes, medalha, mini };
+  // Guia da prova: itens agrupados por linha, cada um com barra de domínio e botão de treino.
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const barra = p => `<div class="grossa"><i style="width:${p * 100}%"></i><em class="num">${Math.round(p * 100)}%</em></div>`;
+  function guia(grupos, foco) {
+    const media = its => its.reduce((s, i) => s + i.pct, 0) / its.length;
+    return `<section class="cartao guia"><header><h2>${t('Guia da prova')}</h2><span class="suave">${t('Os {0} itens do guia oficial, com o seu domínio em cada um', grupos.reduce((s, g) => s + g.itens.length, 0))}</span></header>
+    ${foco ? `<div class="foco" style="--b1:${foco.cor}"><div><small>${foco.algum ? t('Item mais fraco') : t('Comece por')}</small><strong><span class="num">${foco.ts}</span> ${esc(foco.nome)}</strong></div><button class="cheio" data-a="treino:${foco.ts}">${t('Treinar')}</button></div>` : ''}
+    ${grupos.map(g => `<details style="--b1:${g.cor}"><summary><b>${esc(g.nome)}</b><span class="num">${Math.round(media(g.itens) * 100)}%</span></summary>
+    ${g.itens.map(i => `<div class="item"><span class="ts num">${i.ts}</span><span class="nm">${esc(i.nome)}</span>${barra(i.pct)}<button data-a="treino:${i.ts}" aria-label="${t('Treinar {0}', i.ts + ' ' + esc(i.nome))}">${t('Treinar')}</button></div>`).join('')}</details>`).join('')}</section>`;
+  }
+  return { chama, semana, fogo, nivel, missoes, medalha, mini, guia };
 })();

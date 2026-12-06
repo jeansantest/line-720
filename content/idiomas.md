@@ -156,3 +156,12 @@ A coluna `pt` é a chave usada no código (`t('...')`). Para mudar o português,
 | Onde estudar | Where to study |
 | Onde estudar: {0} | Where to study: {0} |
 | Cursos gratuitos da Anthropic Academy que cobrem esta linha. Abrem em outra aba. | Free Anthropic Academy courses that cover this line. They open in a new tab. |
+| Comece por | Start with |
+| Guia da prova | Exam guide |
+| Item mais fraco | Weakest item |
+| Os {0} itens do guia oficial, com o seu domínio em cada um | The {0} items of the official guide, with your mastery of each |
+| Treinar {0} | Practice {0} |
+| Treinar | Practice |
+| Treino concluído | Practice complete |
+| Treino {0}: {1} | Practice {0}: {1} |
+| {0}: {1} dominado | {0}: {1} mastered |

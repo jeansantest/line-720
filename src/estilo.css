@@ -179,3 +179,13 @@ footer{margin-top:40px;font-size:14px;color:var(--suave)}
 .medal b{font-size:36px;letter-spacing:-.04em;line-height:1}.medal span{font-weight:800;text-transform:uppercase;font-size:13px}.medal.m1{--m:#cd7f32}.medal.m2{--m:#d9e2e8}.medal.m3{--m:#ffc928}
 @media(max-width:700px){.lado{justify-items:start}.pt{width:40px;height:40px;margin:-20px 0 0 -20px;border-width:4px}.rotulo{font-size:14px;gap:7px}.rotulo span{display:none}.terminal{flex-wrap:wrap;gap:12px}.terminal button{width:100%}.pt small{font-size:14px}.pt.term{border-radius:12px}.pass{gap:2px;margin-bottom:5px}.pass i{width:5px;height:7px}.pass i::before{left:.5px;top:-5px;width:4px;height:4px}.rotulo .quase{font-size:12px;padding:2px 8px}.quase .lg{display:none}.quase .ct{display:inline}}
 @media(prefers-reduced-motion:reduce){.vias .fluxo,.pt.prox,.pt.prox::after,.quase{animation:none}}
+/* Guia da prova (v1.8) */
+.guia{margin-top:36px;display:grid;gap:12px}.guia header{display:grid;gap:4px}.guia header span{font-size:14px}
+.guia .foco{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border-radius:14px;border:3px solid var(--b1);background:#ffffff0d}
+.guia .foco small{display:block;color:var(--suave);font-weight:700}.guia .foco strong{font-size:18px}
+.guia details{border-top:2px solid var(--borda);padding-top:10px}.guia summary{cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:17px;padding:4px 0;list-style:none}
+.guia summary::-webkit-details-marker{display:none}.guia summary b{border-left:6px solid var(--b1);padding-left:10px}.guia summary span{font-weight:800;color:var(--suave)}
+.guia summary::after{content:"▾";margin-left:10px;color:var(--suave)}.guia details[open] summary::after{content:"▴"}.guia summary span{margin-left:auto}
+.guia .item{display:grid;grid-template-columns:38px minmax(0,1fr) 120px auto;gap:12px;align-items:center;padding:8px 0}
+.guia .ts{font-weight:800;color:var(--suave)}.guia .nm{font-size:15px}.guia .item .grossa{height:20px}.guia .item .grossa em{font-size:12px}.guia .item button{min-height:0;padding:6px 12px;font-size:14px}
+@media(max-width:700px){.guia .item{grid-template-columns:32px minmax(0,1fr) auto;gap:8px}.guia .item .grossa{grid-column:2/4;grid-row:2}.guia .foco{flex-wrap:wrap}.guia .foco button{width:100%}}

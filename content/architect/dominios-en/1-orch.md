@@ -150,3 +150,25 @@ Yesterday an agent analyzed a module. Today, after the team changed 30 of its 40
 - Resume yesterday's session with a larger-window model, so that rereads fit as well
 
 > With most material stale, old results mislead more than they help. Resuming pays off when context is still valid; flagging changes helps when they are few.
+
+## orch-14
+
+An Agent SDK coordinator has three subagents defined in `agents`, with clear descriptions, but it never delegates: it does everything itself. What should you check first?
+
+- Whether the subagent tool (`Agent`, formerly `Task`) is among the allowed ones
+- Whether every subagent uses the coordinator's same `model`, a condition for delegation
+- Whether the coordinator prompt repeats the subagent list in step-by-step instructions
+- Whether the subagents get the coordinator's history, without which they are not called
+
+> Without the subagent tool the coordinator has no way to delegate, however good the definitions are. The model need not match; repeating the list in the prompt does not create the tool; a subagent never inherits the history.
+
+## orch-15
+
+Two subagents, `reviewer` and `auditor`, share the same `description`: "Analyzes code". The coordinator started sending style reviews to the security auditor. What should change?
+
+- Give the auditor a more capable `model`, so it turns down style tasks on its own
+- Rewrite each `description` to say when to use that subagent and when not to
+- Merge both into one subagent with every tool and both specialties
+- Restrict the auditor's `tools`, so it stops being chosen for style work
+
+> The AgentDefinition `description` is what the coordinator reads to choose. Model and tools do not change the choice; merging the two loses specialization and isolation.

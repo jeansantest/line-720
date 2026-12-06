@@ -150,3 +150,25 @@ A review finds many items, but humans only have time for 20% of them. The team w
 - A sorting of the findings by the size of the file in which each one appears
 
 > A separate pass, with confidence calibrated against already-reviewed findings, lets you route attention. That differs from asking the generator for its own confidence, which is uncalibrated. Cutting by order or size is arbitrary; asking for fewer findings discards at random.
+
+## output-14
+
+An agent generates a database migration and, in the same session, is told "review your code carefully". It approves everything. Turning on thinking at high effort did not change the result. What tends to work?
+
+- Repeat the review request three times in the same session, with growing emphasis
+- Ask the agent to list its own mistakes before stating that the code is correct
+- A fresh instance, without the generation reasoning, reviewing only the code
+- Raise the effort even further, until thinking finds the problems on its own
+
+> The generator carries the same assumptions and tends to confirm them, however much it thinks. An instance without that context sees the code as it is. Insisting in the same session inherits the bias.
+
+## output-15
+
+Same model, same configuration. Which review setup tends to catch more subtle issues in a freshly generated module?
+
+- The same session, told to review as if it were someone else
+- The same session, with extended thinking on and high effort for the review
+- A new session with the code and the spec, without the generation conversation
+- A new session that receives the whole generation conversation, for context
+
+> Independence comes from not inheriting the reasoning. Pretending to be someone else or thinking more in the same session does not erase the assumptions; handing the generation conversation to the new session brings the bias back.

@@ -181,3 +181,29 @@ Ontem um agent analisou um módulo. Hoje, depois que o time mudou 30 dos 40 arqu
 - [ ] Retomar a sessão de ontem com um modelo de janela maior, para caber o que for relido
 
 > Com a maior parte do material velho, os resultados antigos enganam mais do que ajudam. Retomar compensa quando o contexto ainda vale; avisar das mudanças ajuda quando são poucas.
+
+## orch-14
+tipo: unica
+skill: Subagent Context Passing
+
+Um coordenador no Agent SDK tem três subagents definidos em `agents`, com descrições claras, mas nunca delega: faz tudo sozinho. O que conferir primeiro?
+
+- [x] Se a tool de subagent (`Agent`, antes `Task`) está entre as permitidas
+- [ ] Se cada subagent usa o mesmo `model` do coordenador, condição para a delegação
+- [ ] Se o prompt do coordenador repete a lista de subagents em instruções passo a passo
+- [ ] Se os subagents recebem o histórico do coordenador, sem o qual não são chamados
+
+> Sem a tool de subagent o coordenador não tem como delegar, por melhores que sejam as definições. O modelo não precisa ser igual; repetir a lista no prompt não cria a tool; subagent nunca herda o histórico.
+
+## orch-15
+tipo: unica
+skill: Subagent Context Passing
+
+Dois subagents, `revisor` e `auditor`, têm a mesma `description`: "Analisa código". O coordenador passou a mandar revisões de estilo para o auditor de segurança. O que ajustar?
+
+- [ ] Dar ao auditor um `model` mais capaz, que recuse sozinho as tarefas de estilo
+- [x] Reescrever cada `description` dizendo quando usar aquele subagent e quando não
+- [ ] Juntar os dois num subagent só, com todas as tools e as duas especialidades
+- [ ] Restringir as `tools` do auditor, que assim deixa de ser escolhido para estilo
+
+> A `description` da AgentDefinition é o que o coordenador lê para escolher. Modelo e tools não mudam a escolha; juntar os dois perde a especialização e o isolamento.

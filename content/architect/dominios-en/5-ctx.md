@@ -184,3 +184,25 @@ In the summarization step, claims lose their link to sources, and the final repo
 - Claim-source pairs (URL, document, excerpt) that the synthesis preserves
 
 > A structured claim-source mapping survives the steps. A loose list does not say which source supports what; searching again duplicates work.
+
+## ctx-17
+
+A research agent gathers quarterly revenue for five companies, this week's news and technical findings. The synthesis writes everything as running paragraphs, and readers cannot compare the numbers. What should you ask for?
+
+- Format by type: numbers in a table, news as prose, findings as a list
+- Everything in a table, the easiest format to compare for any content
+- Everything as a bulleted list, so that each fact sits on a single line
+- Shorter paragraphs, with the numbers in bold to draw attention
+
+> Each content type has the format that serves it. News in a table loses context; everything as a list breaks the narrative; bold does not solve comparison.
+
+## ctx-18
+
+In a report, half the conclusions have several agreeing sources; the other half rest on a single study or on sources that disagree. Today everything appears with the same weight. How should it be structured?
+
+- Remove the single-source conclusions, so that the report looks more reliable
+- Separate sections for what is established and what is contested, with sources
+- A 0-to-10 confidence score on each conclusion, given by the synthesis itself
+- Present only the consensus and move the diverging sources to an appendix
+
+> Separating established from contested, while keeping how each source characterizes the finding, lets readers weigh each item. Removing loses information; an unprincipled score looks precise and is not; the appendix hides the disagreement.
